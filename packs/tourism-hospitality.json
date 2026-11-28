@@ -1,0 +1,227 @@
+{
+  "format": "oig.pack/v1",
+  "id": "tourism-hospitality",
+  "version": "1.0.0",
+  "name": "Du lịch và khách sạn",
+  "description": "Hàng không, khách sạn, khu nghỉ dưỡng, công ty lữ hành và điểm đến: giá vé và giá phòng, lượng khách, chính sách thị thực, sự kiện, đầu tư.",
+  "sector": "Du lịch",
+  "entityLabel": "Doanh nghiệp du lịch",
+  "entities": [
+    {
+      "name": "Vietnam Airlines",
+      "domains": [
+        "vietnamairlines.com"
+      ]
+    },
+    {
+      "name": "Vietjet Air",
+      "domains": [
+        "vietjetair.com"
+      ],
+      "aliases": [
+        "Vietjet"
+      ]
+    },
+    {
+      "name": "Bamboo Airways"
+    },
+    {
+      "name": "Vinpearl"
+    },
+    {
+      "name": "Sun Group",
+      "aliases": [
+        "Sun World"
+      ]
+    },
+    {
+      "name": "Saigontourist"
+    },
+    {
+      "name": "Vietravel"
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "ngành du lịch",
+      "thị trường du lịch",
+      "khách quốc tế",
+      "du lịch Việt Nam",
+      "lượng khách"
+    ],
+    "topics": [
+      "arrivals",
+      "visa",
+      "pricing",
+      "aviation"
+    ]
+  },
+  "topics": [
+    {
+      "id": "arrivals",
+      "label": "Lượng khách",
+      "keywords": [
+        "lượng khách",
+        "khách quốc tế",
+        "khách nội địa",
+        "lượt khách",
+        "công suất phòng",
+        "tăng trưởng khách"
+      ]
+    },
+    {
+      "id": "pricing",
+      "label": "Giá vé / Giá phòng",
+      "keywords": [
+        "giá vé",
+        "giá phòng",
+        "giá tour",
+        "giá vé máy bay",
+        "tăng giá",
+        "giảm giá",
+        "combo du lịch"
+      ]
+    },
+    {
+      "id": "aviation",
+      "label": "Hàng không",
+      "keywords": [
+        "đường bay",
+        "chuyến bay",
+        "hãng bay",
+        "sân bay",
+        "đội tàu bay",
+        "hủy chuyến",
+        "chậm chuyến"
+      ]
+    },
+    {
+      "id": "visa",
+      "label": "Thị thực / Chính sách",
+      "keywords": [
+        "thị thực",
+        "visa",
+        "miễn thị thực",
+        "e-visa",
+        "chính sách du lịch",
+        "Tổng cục Du lịch",
+        "Cục Du lịch"
+      ]
+    },
+    {
+      "id": "accommodation",
+      "label": "Lưu trú",
+      "keywords": [
+        "khách sạn",
+        "resort",
+        "khu nghỉ dưỡng",
+        "homestay",
+        "lưu trú",
+        "condotel"
+      ]
+    },
+    {
+      "id": "events",
+      "label": "Sự kiện / Lễ hội",
+      "keywords": [
+        "lễ hội",
+        "sự kiện du lịch",
+        "pháo hoa",
+        "hội chợ du lịch",
+        "mùa cao điểm",
+        "lễ Tết"
+      ]
+    },
+    {
+      "id": "investment",
+      "label": "Đầu tư / Dự án",
+      "keywords": [
+        "dự án du lịch",
+        "khai trương",
+        "đầu tư",
+        "mở rộng",
+        "khu vui chơi",
+        "cáp treo"
+      ]
+    },
+    {
+      "id": "service_issues",
+      "label": "Chất lượng / Sự cố",
+      "keywords": [
+        "chặt chém",
+        "phản ánh",
+        "sự cố",
+        "quá tải",
+        "ô nhiễm",
+        "xử phạt",
+        "an toàn du khách"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "du lịch",
+      "du khách",
+      "khách sạn",
+      "resort",
+      "hàng không",
+      "chuyến bay",
+      "lữ hành",
+      "tour",
+      "điểm đến",
+      "tourism",
+      "travel"
+    ],
+    "exclude": [
+      "tuyển cộng tác viên"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "hút khách",
+      "kỷ lục",
+      "được vinh danh"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "chặt chém",
+      "hủy chuyến",
+      "chậm chuyến",
+      "ế khách"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": true
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thị trường du lịch và khách sạn Việt Nam cho bộ phận nghiên cứu thị trường. Ghi nhận số liệu lượng khách, giá vé và giá phòng, đường bay, chính sách thị thực, sự kiện và dự án lớn. Bỏ qua quảng cáo tour hay phòng của cá nhân (relevant=false) và không ghi thông tin cá nhân của du khách.",
+    "importance": "3: chính sách thị thực mới, số liệu lượng khách chính thức, thay đổi giá hay đường bay lớn, sự cố nghiêm trọng; 2: sự kiện, dự án, khuyến mãi lớn; 1: tin chung."
+  },
+  "expireUnverifiedAfterHours": 1440,
+  "sources": [
+    {
+      "name": "VnExpress Du lịch",
+      "url": "https://vnexpress.net/rss/du-lich.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

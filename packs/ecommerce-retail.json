@@ -1,0 +1,252 @@
+{
+  "format": "oig.pack/v1",
+  "id": "ecommerce-retail",
+  "version": "1.0.0",
+  "name": "Thương mại điện tử và bán lẻ",
+  "description": "Sàn thương mại điện tử, chuỗi bán lẻ, livestream bán hàng, logistics và thanh toán: phí sàn, khuyến mãi, chính sách thuế, hàng giả, thị phần.",
+  "sector": "Thương mại điện tử",
+  "entityLabel": "Sàn / Nhà bán lẻ",
+  "entities": [
+    {
+      "name": "Shopee"
+    },
+    {
+      "name": "Lazada"
+    },
+    {
+      "name": "TikTok Shop"
+    },
+    {
+      "name": "Tiki",
+      "domains": [
+        "tiki.vn"
+      ]
+    },
+    {
+      "name": "Sendo"
+    },
+    {
+      "name": "Thế Giới Di Động",
+      "domains": [
+        "thegioididong.com"
+      ],
+      "aliases": [
+        "TGDĐ",
+        "Mobile World"
+      ]
+    },
+    {
+      "name": "Bách Hóa Xanh"
+    },
+    {
+      "name": "WinMart",
+      "aliases": [
+        "WinCommerce"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "thương mại điện tử",
+      "thị trường bán lẻ",
+      "sàn thương mại điện tử",
+      "mua sắm trực tuyến",
+      "e-commerce"
+    ],
+    "topics": [
+      "fees",
+      "promotions",
+      "regulation",
+      "market_share",
+      "consumer"
+    ]
+  },
+  "topics": [
+    {
+      "id": "fees",
+      "label": "Phí sàn / Chính sách người bán",
+      "keywords": [
+        "phí sàn",
+        "phí cố định",
+        "phí thanh toán",
+        "hoa hồng",
+        "chính sách người bán",
+        "phí vận chuyển"
+      ]
+    },
+    {
+      "id": "promotions",
+      "label": "Khuyến mãi / Mùa mua sắm",
+      "keywords": [
+        "khuyến mãi",
+        "flash sale",
+        "siêu sale",
+        "Black Friday",
+        "mã giảm giá",
+        "sale 11.11",
+        "sale 12.12",
+        "ngày hội mua sắm"
+      ]
+    },
+    {
+      "id": "regulation",
+      "label": "Thuế / Quy định",
+      "keywords": [
+        "thuế thương mại điện tử",
+        "khấu trừ thuế",
+        "Nghị định",
+        "quản lý thị trường",
+        "Luật Thương mại điện tử",
+        "quy định mới",
+        "Bộ Công Thương"
+      ]
+    },
+    {
+      "id": "counterfeit",
+      "label": "Hàng giả / Vi phạm",
+      "keywords": [
+        "hàng giả",
+        "hàng nhái",
+        "hàng kém chất lượng",
+        "xử phạt",
+        "gỡ sản phẩm",
+        "vi phạm"
+      ]
+    },
+    {
+      "id": "market_share",
+      "label": "Thị phần / Doanh thu",
+      "keywords": [
+        "thị phần",
+        "doanh thu",
+        "GMV",
+        "tăng trưởng doanh số",
+        "báo cáo thị trường",
+        "lợi nhuận"
+      ]
+    },
+    {
+      "id": "livestream",
+      "label": "Livestream / Bán hàng qua mạng xã hội",
+      "keywords": [
+        "livestream",
+        "bán hàng livestream",
+        "KOL",
+        "KOC",
+        "affiliate",
+        "video ngắn"
+      ]
+    },
+    {
+      "id": "logistics",
+      "label": "Logistics / Giao hàng",
+      "keywords": [
+        "giao hàng",
+        "logistics",
+        "kho bãi",
+        "giao nhanh",
+        "vận chuyển",
+        "fulfillment"
+      ]
+    },
+    {
+      "id": "payments",
+      "label": "Thanh toán",
+      "keywords": [
+        "ví điện tử",
+        "thanh toán không tiền mặt",
+        "mua trước trả sau",
+        "BNPL",
+        "QR code",
+        "thanh toán trực tuyến"
+      ]
+    },
+    {
+      "id": "store_network",
+      "label": "Mạng lưới cửa hàng",
+      "keywords": [
+        "mở cửa hàng",
+        "đóng cửa hàng",
+        "chuỗi cửa hàng",
+        "điểm bán",
+        "tái cấu trúc chuỗi"
+      ]
+    },
+    {
+      "id": "consumer",
+      "label": "Hành vi người tiêu dùng",
+      "keywords": [
+        "người tiêu dùng",
+        "sức mua",
+        "xu hướng mua sắm",
+        "khảo sát người tiêu dùng",
+        "chi tiêu"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "thương mại điện tử",
+      "sàn",
+      "bán lẻ",
+      "mua sắm",
+      "e-commerce",
+      "người bán",
+      "cửa hàng",
+      "Shopee",
+      "Lazada",
+      "TikTok Shop",
+      "Tiki"
+    ],
+    "exclude": [
+      "chính chủ cần bán",
+      "cần thanh lý"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "bùng nổ",
+      "kỷ lục"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "hàng giả",
+      "đóng cửa",
+      "rời sàn"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": true
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thị trường thương mại điện tử và bán lẻ Việt Nam cho bộ phận chiến lược. Ghi nhận phí và chính sách của sàn, quy định thuế, khuyến mãi lớn, thị phần, logistics, thanh toán và động thái của chuỗi bán lẻ. Bỏ qua tin rao bán của cá nhân (relevant=false). Không ghi tên hay thông tin cá nhân của người bán nhỏ lẻ hay người mua.",
+    "importance": "3: thay đổi phí sàn hay quy định thuế, xử phạt lớn, số liệu thị phần mới; 2: chiến dịch khuyến mãi lớn, mở hoặc đóng chuỗi; 1: tin chung."
+  },
+  "expireUnverifiedAfterHours": 1440,
+  "sources": [
+    {
+      "name": "VnExpress Kinh doanh",
+      "url": "https://vnexpress.net/rss/kinh-doanh.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

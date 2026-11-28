@@ -98,7 +98,16 @@ Pack quyết định một tài liệu có ý nghĩa gì với một lĩnh vực
 | --- | --- | --- |
 | `referral` | Có sẵn (code) | Link referral được đăng công khai (port từ claude-referral-scanner v2). Chỉ dùng mẫu nhận diện, không gọi AI. |
 | `education` | Có sẵn (code) | Thị trường giáo dục: 11 chủ đề (8 tiêu chí đánh giá trường của SNA + tuyển sinh, học bổng, tuyển dụng), gán trường theo domain/tên gọi, so sánh thay đổi trang học phí, AI có quy tắc dự phòng. |
-| `real-estate` (mẫu) | Khai báo (file) | Thị trường bất động sản: 9 chủ đề, 6 chủ đầu tư, bỏ qua tin rao có số điện thoại. File: `packs/real-estate.json`. |
+| `real-estate` | Khai báo (file) | Bất động sản: 9 chủ đề, 6 chủ đầu tư, bỏ qua tin rao có số điện thoại. |
+| `education-market` | Khai báo (file) | Thị trường giáo dục dạng file (EduOS), 10 chủ đề. Pack `education` có sẵn vẫn dùng cho SNA. |
+| `english-learning` | Khai báo (file) | Học tiếng Anh (OGC): trung tâm, ứng dụng, lịch thi và lệ phí, công nhận chứng chỉ. |
+| `ai-technology` | Khai báo (file) | AI và công nghệ (EduOS/OGC): mô hình, AI trong giáo dục, chính sách, an toàn. |
+| `healthcare` | Khai báo (file) | Y tế ở cấp tổ chức; không xử lý thông tin bệnh nhân. |
+| `ecommerce-retail` | Khai báo (file) | Thương mại điện tử và bán lẻ: phí sàn, thuế, khuyến mãi, hàng giả. |
+| `tourism-hospitality` | Khai báo (file) | Du lịch và khách sạn: lượng khách, giá vé/phòng, đường bay, thị thực. |
+| `finance-banking` | Khai báo (file) | Tài chính và ngân hàng: lãi suất, tín dụng, tỷ giá, quy định; không khuyến nghị đầu tư. |
+
+Các file Pack khai báo nằm trong thư mục `packs/`; nhập qua Quản trị → Pack → Nhập Pack.
 
 ### Pack dạng khai báo (`oig.pack/v1`)
 

@@ -1,0 +1,267 @@
+{
+  "format": "oig.pack/v1",
+  "id": "ai-technology",
+  "version": "1.0.0",
+  "name": "AI và công nghệ",
+  "description": "Mô hình và sản phẩm AI, ứng dụng AI trong giáo dục và doanh nghiệp, chính sách và an toàn AI, đầu tư và hạ tầng. Dùng cho EduOS và OGC.",
+  "sector": "Công nghệ",
+  "entityLabel": "Công ty / Sản phẩm",
+  "entities": [
+    {
+      "name": "OpenAI",
+      "domains": [
+        "openai.com"
+      ],
+      "aliases": [
+        "ChatGPT"
+      ]
+    },
+    {
+      "name": "Anthropic",
+      "domains": [
+        "anthropic.com"
+      ],
+      "aliases": [
+        "Claude AI"
+      ]
+    },
+    {
+      "name": "Google",
+      "aliases": [
+        "Google DeepMind",
+        "Gemini"
+      ]
+    },
+    {
+      "name": "Microsoft",
+      "aliases": [
+        "Microsoft Copilot"
+      ]
+    },
+    {
+      "name": "Meta",
+      "aliases": [
+        "Meta AI",
+        "Llama"
+      ]
+    },
+    {
+      "name": "NVIDIA"
+    },
+    {
+      "name": "FPT",
+      "aliases": [
+        "FPT AI",
+        "FPT Smart Cloud"
+      ]
+    },
+    {
+      "name": "Viettel",
+      "aliases": [
+        "Viettel AI"
+      ]
+    },
+    {
+      "name": "VinAI"
+    },
+    {
+      "name": "VNG",
+      "aliases": [
+        "Zalo AI"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "thị trường AI",
+      "ngành AI",
+      "cuộc đua AI",
+      "hệ sinh thái AI",
+      "công nghiệp bán dẫn"
+    ],
+    "topics": [
+      "models",
+      "policy",
+      "investment",
+      "education_ai",
+      "infrastructure"
+    ]
+  },
+  "topics": [
+    {
+      "id": "models",
+      "label": "Mô hình / Sản phẩm AI",
+      "keywords": [
+        "mô hình ngôn ngữ",
+        "mô hình AI",
+        "LLM",
+        "ra mắt mô hình",
+        "phiên bản mới",
+        "chatbot",
+        "trợ lý ảo",
+        "AI tạo sinh",
+        "generative AI"
+      ]
+    },
+    {
+      "id": "education_ai",
+      "label": "AI trong giáo dục",
+      "keywords": [
+        "AI trong giáo dục",
+        "AI trong lớp học",
+        "gia sư AI",
+        "chấm bài",
+        "học sinh dùng ChatGPT",
+        "gian lận bằng AI",
+        "edtech",
+        "dạy học với AI"
+      ]
+    },
+    {
+      "id": "enterprise",
+      "label": "Ứng dụng doanh nghiệp",
+      "keywords": [
+        "chuyển đổi số",
+        "tự động hoá",
+        "ứng dụng AI",
+        "triển khai AI",
+        "AI agent",
+        "tác tử AI",
+        "năng suất"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Chính sách / Quy định",
+      "keywords": [
+        "luật trí tuệ nhân tạo",
+        "quy định AI",
+        "AI Act",
+        "quản lý AI",
+        "đạo đức AI",
+        "bản quyền",
+        "dữ liệu cá nhân",
+        "Luật Công nghiệp công nghệ số"
+      ]
+    },
+    {
+      "id": "safety",
+      "label": "An toàn / Rủi ro",
+      "keywords": [
+        "an toàn AI",
+        "deepfake",
+        "lừa đảo bằng AI",
+        "thông tin sai lệch",
+        "ảo giác",
+        "rò rỉ dữ liệu",
+        "bảo mật"
+      ]
+    },
+    {
+      "id": "investment",
+      "label": "Đầu tư / Gọi vốn",
+      "keywords": [
+        "gọi vốn",
+        "định giá",
+        "đầu tư",
+        "thương vụ",
+        "mua lại",
+        "IPO",
+        "quỹ đầu tư"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "label": "Hạ tầng / Chip",
+      "keywords": [
+        "chip",
+        "GPU",
+        "trung tâm dữ liệu",
+        "data center",
+        "bán dẫn",
+        "điện toán đám mây",
+        "siêu máy tính"
+      ]
+    },
+    {
+      "id": "talent",
+      "label": "Nhân lực",
+      "keywords": [
+        "nhân lực AI",
+        "kỹ sư AI",
+        "đào tạo AI",
+        "thiếu hụt nhân lực",
+        "sa thải",
+        "việc làm"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "trí tuệ nhân tạo",
+      "AI tạo sinh",
+      "generative AI",
+      "machine learning",
+      "học máy",
+      "mô hình ngôn ngữ",
+      "LLM",
+      "ChatGPT",
+      "chatbot",
+      "OpenAI",
+      "Anthropic",
+      "Gemini",
+      "Copilot",
+      "công nghệ AI",
+      "ứng dụng AI",
+      "mô hình AI"
+    ],
+    "exclude": []
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "vượt trội",
+      "cải thiện"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "rò rỉ",
+      "bị kiện",
+      "cấm",
+      "lo ngại"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn theo dõi tin AI và công nghệ cho một công ty phát triển phần mềm giáo dục tại Việt Nam. Ưu tiên tin ảnh hưởng tới sản phẩm giáo dục: mô hình và giá API mới, AI trong trường học, chính sách và quy định về AI và dữ liệu, an toàn cho học sinh. Phân biệt sự kiện đã xảy ra với dự đoán hay bình luận.",
+    "importance": "3: mô hình hoặc giá API mới của nhà cung cấp lớn, quy định hay luật mới về AI hoặc dữ liệu, sự cố an toàn liên quan học sinh; 2: sản phẩm và tính năng mới, đầu tư lớn; 1: bình luận, dự báo."
+  },
+  "expireUnverifiedAfterHours": 720,
+  "sources": [
+    {
+      "name": "VnExpress Số hoá",
+      "url": "https://vnexpress.net/rss/so-hoa.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

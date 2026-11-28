@@ -1,0 +1,262 @@
+{
+  "format": "oig.pack/v1",
+  "id": "finance-banking",
+  "version": "1.0.0",
+  "name": "Tài chính và ngân hàng",
+  "description": "Ngân hàng, ví điện tử, chứng khoán và quản lý nhà nước: lãi suất, tín dụng, tỷ giá, quy định, kết quả kinh doanh, sản phẩm số và gian lận.",
+  "sector": "Tài chính",
+  "entityLabel": "Tổ chức tài chính",
+  "entities": [
+    {
+      "name": "Ngân hàng Nhà nước",
+      "domains": [
+        "sbv.gov.vn"
+      ],
+      "aliases": [
+        "NHNN"
+      ]
+    },
+    {
+      "name": "Vietcombank",
+      "domains": [
+        "vietcombank.com.vn"
+      ],
+      "aliases": [
+        "VCB"
+      ]
+    },
+    {
+      "name": "BIDV"
+    },
+    {
+      "name": "VietinBank"
+    },
+    {
+      "name": "Techcombank",
+      "domains": [
+        "techcombank.com"
+      ]
+    },
+    {
+      "name": "VPBank"
+    },
+    {
+      "name": "MB Bank",
+      "aliases": [
+        "Ngân hàng Quân đội"
+      ]
+    },
+    {
+      "name": "ACB",
+      "aliases": [
+        "Ngân hàng Á Châu"
+      ]
+    },
+    {
+      "name": "MoMo",
+      "aliases": [
+        "Ví MoMo"
+      ]
+    },
+    {
+      "name": "Chứng khoán SSI",
+      "aliases": [
+        "SSI"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "ngành ngân hàng",
+      "thị trường tài chính",
+      "hệ thống ngân hàng",
+      "thị trường chứng khoán",
+      "các ngân hàng"
+    ],
+    "topics": [
+      "rates",
+      "credit",
+      "regulation",
+      "fx",
+      "results"
+    ]
+  },
+  "topics": [
+    {
+      "id": "rates",
+      "label": "Lãi suất",
+      "keywords": [
+        "lãi suất",
+        "lãi suất huy động",
+        "lãi suất cho vay",
+        "lãi suất điều hành",
+        "giảm lãi suất",
+        "tăng lãi suất"
+      ]
+    },
+    {
+      "id": "credit",
+      "label": "Tín dụng",
+      "keywords": [
+        "tín dụng",
+        "tăng trưởng tín dụng",
+        "room tín dụng",
+        "cho vay",
+        "gói tín dụng",
+        "nợ xấu"
+      ]
+    },
+    {
+      "id": "fx",
+      "label": "Tỷ giá / Vàng",
+      "keywords": [
+        "tỷ giá",
+        "USD",
+        "giá vàng",
+        "vàng miếng",
+        "ngoại tệ",
+        "dự trữ ngoại hối"
+      ]
+    },
+    {
+      "id": "regulation",
+      "label": "Quy định / Chính sách",
+      "keywords": [
+        "Luật Các tổ chức tín dụng",
+        "thông tư",
+        "nghị định",
+        "quy định mới",
+        "thanh tra",
+        "giấy phép",
+        "kiểm soát đặc biệt"
+      ]
+    },
+    {
+      "id": "results",
+      "label": "Kết quả kinh doanh",
+      "keywords": [
+        "lợi nhuận",
+        "doanh thu",
+        "báo cáo tài chính",
+        "kết quả kinh doanh",
+        "quý",
+        "cổ tức",
+        "tăng vốn"
+      ]
+    },
+    {
+      "id": "digital",
+      "label": "Ngân hàng số / Thanh toán",
+      "keywords": [
+        "ngân hàng số",
+        "ví điện tử",
+        "thanh toán không tiền mặt",
+        "QR",
+        "sinh trắc học",
+        "mở tài khoản trực tuyến",
+        "fintech"
+      ]
+    },
+    {
+      "id": "fraud",
+      "label": "Lừa đảo / An ninh",
+      "keywords": [
+        "lừa đảo",
+        "giả mạo",
+        "chiếm đoạt",
+        "mã độc",
+        "an ninh mạng",
+        "tài khoản bị khoá"
+      ]
+    },
+    {
+      "id": "markets",
+      "label": "Chứng khoán / Trái phiếu",
+      "keywords": [
+        "chứng khoán",
+        "VN-Index",
+        "trái phiếu",
+        "cổ phiếu",
+        "thanh khoản thị trường",
+        "nâng hạng"
+      ]
+    },
+    {
+      "id": "products",
+      "label": "Sản phẩm / Ưu đãi",
+      "keywords": [
+        "thẻ tín dụng",
+        "gói vay",
+        "ưu đãi",
+        "phí dịch vụ",
+        "miễn phí chuyển khoản",
+        "bảo hiểm liên kết"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "ngân hàng",
+      "tài chính",
+      "tín dụng",
+      "lãi suất",
+      "chứng khoán",
+      "ví điện tử",
+      "fintech",
+      "tỷ giá",
+      "bank",
+      "banking"
+    ],
+    "exclude": [
+      "vay nóng",
+      "cho vay nhanh không thế chấp"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "lãi lớn",
+      "vượt kế hoạch"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "nợ xấu tăng",
+      "lỗ",
+      "kiểm soát đặc biệt",
+      "rút tiền hàng loạt"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": true
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích tin tài chính và ngân hàng Việt Nam cho bộ phận nghiên cứu thị trường, ở cấp tổ chức và chính sách. Ghi nhận lãi suất, tín dụng, tỷ giá, quy định, kết quả kinh doanh, sản phẩm số và cảnh báo lừa đảo. Không đưa khuyến nghị đầu tư, mua hay bán. Bỏ qua quảng cáo cho vay của cá nhân (relevant=false) và không ghi thông tin cá nhân hay số tài khoản.",
+    "importance": "3: thay đổi lãi suất điều hành hay quy định của Ngân hàng Nhà nước, biến động tỷ giá hay vàng lớn, ngân hàng bị xử lý, lừa đảo diện rộng; 2: kết quả kinh doanh, sản phẩm mới, thay đổi lãi suất của một ngân hàng; 1: bình luận."
+  },
+  "expireUnverifiedAfterHours": 720,
+  "sources": [
+    {
+      "name": "VnExpress Kinh doanh",
+      "url": "https://vnexpress.net/rss/kinh-doanh.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

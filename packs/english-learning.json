@@ -1,0 +1,241 @@
+{
+  "format": "oig.pack/v1",
+  "id": "english-learning",
+  "version": "1.0.0",
+  "name": "Thị trường học tiếng Anh",
+  "description": "Trung tâm, ứng dụng và kỳ thi tiếng Anh: học phí, khoá học, lịch thi và lệ phí IELTS/TOEIC, khuyến mãi, chính sách công nhận chứng chỉ. Dùng cho OGC.",
+  "sector": "Ngoại ngữ",
+  "entityLabel": "Trung tâm / Ứng dụng / Kỳ thi",
+  "entities": [
+    {
+      "name": "British Council",
+      "domains": [
+        "britishcouncil.vn"
+      ],
+      "aliases": [
+        "Hội đồng Anh"
+      ]
+    },
+    {
+      "name": "IDP",
+      "aliases": [
+        "IDP Education"
+      ]
+    },
+    {
+      "name": "ILA",
+      "domains": [
+        "ila.edu.vn"
+      ],
+      "aliases": [
+        "ILA Vietnam"
+      ]
+    },
+    {
+      "name": "VUS",
+      "domains": [
+        "vus.edu.vn"
+      ],
+      "aliases": [
+        "Anh văn Hội Việt Mỹ"
+      ]
+    },
+    {
+      "name": "Apollo English",
+      "aliases": [
+        "Apollo Education"
+      ]
+    },
+    {
+      "name": "Wall Street English"
+    },
+    {
+      "name": "ELSA Speak",
+      "aliases": [
+        "ELSA"
+      ]
+    },
+    {
+      "name": "Duolingo",
+      "aliases": [
+        "Duolingo English Test"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "thị trường tiếng Anh",
+      "học tiếng Anh",
+      "trung tâm ngoại ngữ",
+      "chứng chỉ ngoại ngữ",
+      "học ngoại ngữ"
+    ],
+    "topics": [
+      "pricing",
+      "exams",
+      "policy",
+      "courses"
+    ]
+  },
+  "topics": [
+    {
+      "id": "pricing",
+      "label": "Học phí / Lệ phí",
+      "keywords": [
+        "học phí",
+        "lệ phí thi",
+        "giá khoá học",
+        "ưu đãi",
+        "giảm giá",
+        "khuyến mãi",
+        "học bổng tiếng Anh"
+      ]
+    },
+    {
+      "id": "exams",
+      "label": "Kỳ thi / Lịch thi",
+      "keywords": [
+        "lịch thi",
+        "kỳ thi",
+        "thi IELTS",
+        "thi TOEIC",
+        "thi trên máy",
+        "điểm thi",
+        "đề thi",
+        "band điểm"
+      ]
+    },
+    {
+      "id": "courses",
+      "label": "Khoá học / Sản phẩm",
+      "keywords": [
+        "khoá học",
+        "lộ trình học",
+        "giáo trình",
+        "lớp học",
+        "học trực tuyến",
+        "ứng dụng học",
+        "khóa học mới"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Chính sách / Công nhận",
+      "keywords": [
+        "miễn thi ngoại ngữ",
+        "quy đổi điểm",
+        "xét tuyển đại học",
+        "công nhận chứng chỉ",
+        "Bộ Giáo dục",
+        "tạm dừng thi",
+        "liên kết tổ chức thi"
+      ]
+    },
+    {
+      "id": "teachers",
+      "label": "Giáo viên",
+      "keywords": [
+        "giáo viên bản ngữ",
+        "giáo viên nước ngoài",
+        "đội ngũ giảng viên",
+        "tuyển giáo viên",
+        "chứng chỉ giảng dạy"
+      ]
+    },
+    {
+      "id": "expansion",
+      "label": "Mở rộng / Đầu tư",
+      "keywords": [
+        "khai trương",
+        "cơ sở mới",
+        "mở rộng",
+        "nhượng quyền",
+        "gọi vốn",
+        "đầu tư",
+        "sáp nhập"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "Chất lượng / Phản ánh",
+      "keywords": [
+        "phản ánh",
+        "khiếu nại",
+        "hoàn tiền",
+        "chất lượng giảng dạy",
+        "cam kết đầu ra",
+        "không đạt đầu ra"
+      ]
+    },
+    {
+      "id": "ai_learning",
+      "label": "Công nghệ trong học tập",
+      "keywords": [
+        "chấm điểm tự động",
+        "luyện nói với AI",
+        "trợ lý học tập",
+        "học cá nhân hoá",
+        "edtech"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "tiếng Anh",
+      "English",
+      "IELTS",
+      "TOEIC",
+      "TOEFL",
+      "Cambridge English",
+      "ngoại ngữ",
+      "Anh ngữ"
+    ],
+    "exclude": []
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "tiến bộ",
+      "đạt điểm cao"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "không hoàn tiền",
+      "đóng cửa",
+      "nợ lương"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thị trường học tiếng Anh tại Việt Nam (trung tâm, ứng dụng, kỳ thi chứng chỉ) cho đội sản phẩm và kinh doanh của một nền tảng học trực tuyến. Ghi nhận giá, sản phẩm, lịch thi, chính sách công nhận chứng chỉ và động thái của đối thủ. Không nêu thông tin cá nhân của học viên.",
+    "importance": "3: thay đổi lệ phí hoặc lịch thi, chính sách công nhận chứng chỉ, đối thủ ra sản phẩm hoặc giảm giá lớn, sự cố đóng cửa; 2: khoá học mới, khai trương, khuyến mãi; 1: tin chung."
+  },
+  "expireUnverifiedAfterHours": 1440,
+  "sources": [
+    {
+      "name": "VnExpress Giáo dục",
+      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

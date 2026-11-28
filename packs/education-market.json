@@ -1,0 +1,263 @@
+{
+  "format": "oig.pack/v1",
+  "id": "education-market",
+  "version": "1.0.0",
+  "name": "Thị trường giáo dục",
+  "description": "Trường phổ thông tư thục, song ngữ và quốc tế: học phí, tuyển sinh, học bổng, chương trình, cơ sở vật chất, đội ngũ và kết quả. Dùng cho EduOS.",
+  "sector": "Giáo dục",
+  "entityLabel": "Trường",
+  "entities": [
+    {
+      "name": "SSIS",
+      "domains": [
+        "ssis.edu.vn"
+      ],
+      "aliases": [
+        "Saigon South International School",
+        "Nam Sài Gòn"
+      ]
+    },
+    {
+      "name": "AIS",
+      "domains": [
+        "aisvietnam.com"
+      ],
+      "aliases": [
+        "Australian International School",
+        "Trường Quốc tế Úc"
+      ]
+    },
+    {
+      "name": "BIS HCMC",
+      "aliases": [
+        "British International School",
+        "Trường Quốc tế Anh"
+      ]
+    },
+    {
+      "name": "ISHCMC",
+      "aliases": [
+        "International School Ho Chi Minh City"
+      ]
+    },
+    {
+      "name": "Vinschool",
+      "aliases": [
+        "Hệ thống giáo dục Vinschool"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "trường quốc tế",
+      "trường song ngữ",
+      "trường liên cấp",
+      "trường tư thục",
+      "international school"
+    ],
+    "topics": [
+      "tuition",
+      "admissions",
+      "scholarship",
+      "curriculum",
+      "policy"
+    ]
+  },
+  "topics": [
+    {
+      "id": "tuition",
+      "label": "Học phí",
+      "keywords": [
+        "học phí",
+        "biểu phí",
+        "phí nhập học",
+        "phí ghi danh",
+        "tuition",
+        "school fees",
+        "đóng sớm",
+        "chiết khấu học phí"
+      ]
+    },
+    {
+      "id": "admissions",
+      "label": "Tuyển sinh / Sự kiện",
+      "keywords": [
+        "tuyển sinh",
+        "open day",
+        "ngày hội tuyển sinh",
+        "hội thảo tuyển sinh",
+        "tham quan trường",
+        "hồ sơ nhập học",
+        "hạn nộp hồ sơ",
+        "admissions",
+        "campus tour"
+      ]
+    },
+    {
+      "id": "scholarship",
+      "label": "Học bổng",
+      "keywords": [
+        "học bổng",
+        "scholarship",
+        "tài trợ học phí",
+        "học bổng toàn phần",
+        "học bổng tài năng"
+      ]
+    },
+    {
+      "id": "curriculum",
+      "label": "Chương trình học",
+      "keywords": [
+        "chương trình học",
+        "giáo trình",
+        "curriculum",
+        "IB Diploma",
+        "IGCSE",
+        "A-Level",
+        "Cambridge",
+        "chương trình song ngữ",
+        "PYP",
+        "MYP"
+      ]
+    },
+    {
+      "id": "facilities",
+      "label": "Cơ sở vật chất",
+      "keywords": [
+        "cơ sở vật chất",
+        "khuôn viên",
+        "campus",
+        "hồ bơi",
+        "phòng thí nghiệm",
+        "thư viện",
+        "nhà thi đấu",
+        "cơ sở mới"
+      ]
+    },
+    {
+      "id": "teachers",
+      "label": "Đội ngũ giáo viên",
+      "keywords": [
+        "giáo viên",
+        "đội ngũ",
+        "hiệu trưởng",
+        "principal",
+        "head of school",
+        "giáo viên bản ngữ"
+      ]
+    },
+    {
+      "id": "outcomes",
+      "label": "Đầu ra / Kết quả",
+      "keywords": [
+        "kết quả thi",
+        "điểm IB",
+        "tốt nghiệp",
+        "trúng tuyển",
+        "university offers",
+        "thủ khoa",
+        "đầu ra",
+        "du học"
+      ]
+    },
+    {
+      "id": "student_life",
+      "label": "Đời sống học sinh",
+      "keywords": [
+        "ngoại khóa",
+        "câu lạc bộ",
+        "thể thao",
+        "xe đưa đón",
+        "bán trú",
+        "sĩ số",
+        "trại hè",
+        "summer camp"
+      ]
+    },
+    {
+      "id": "recruitment",
+      "label": "Tuyển dụng",
+      "keywords": [
+        "tuyển dụng",
+        "we are hiring",
+        "vacancy",
+        "job openings",
+        "recruitment",
+        "tuyển giáo viên"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Chính sách / Quy định",
+      "keywords": [
+        "Bộ Giáo dục",
+        "Sở Giáo dục",
+        "thông tư",
+        "quy chế",
+        "quy định mới",
+        "cấp phép",
+        "kiểm định chất lượng",
+        "accreditation"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "trường",
+      "học sinh",
+      "giáo dục",
+      "tuyển sinh",
+      "học phí",
+      "school",
+      "education"
+    ],
+    "exclude": []
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "chất lượng cao",
+      "tận tâm",
+      "xuất sắc"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "tăng học phí",
+      "thiếu minh bạch",
+      "quá tải"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thông tin thị trường giáo dục phổ thông tại Việt Nam (trường tư thục, song ngữ, quốc tế) cho bộ phận tuyển sinh và chiến lược của một trường. Chỉ ghi nhận thông tin về trường và thị trường; không nêu tên, ảnh hay thông tin cá nhân của học sinh, phụ huynh, giáo viên.",
+    "importance": "3: thay đổi học phí, hạn tuyển sinh, học bổng lớn, sự cố hay vi phạm, quy định mới của Bộ hoặc Sở; 2: sự kiện tuyển sinh, chương trình mới, cơ sở mới; 1: tin hoạt động thường ngày."
+  },
+  "expireUnverifiedAfterHours": 2160,
+  "sources": [
+    {
+      "name": "VnExpress Giáo dục",
+      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

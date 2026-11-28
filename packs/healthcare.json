@@ -1,0 +1,245 @@
+{
+  "format": "oig.pack/v1",
+  "id": "healthcare",
+  "version": "1.0.0",
+  "name": "Y tế và chăm sóc sức khoẻ",
+  "description": "Bệnh viện, phòng khám, chuỗi nhà thuốc: giá dịch vụ, bảo hiểm y tế, chính sách, thuốc và thiết bị, đầu tư, chất lượng dịch vụ. Không xử lý thông tin bệnh nhân.",
+  "sector": "Y tế",
+  "entityLabel": "Bệnh viện / Doanh nghiệp y tế",
+  "entities": [
+    {
+      "name": "Bệnh viện Bạch Mai",
+      "aliases": [
+        "BV Bạch Mai"
+      ]
+    },
+    {
+      "name": "Bệnh viện Chợ Rẫy",
+      "aliases": [
+        "BV Chợ Rẫy"
+      ]
+    },
+    {
+      "name": "Vinmec",
+      "domains": [
+        "vinmec.com"
+      ],
+      "aliases": [
+        "Bệnh viện Vinmec"
+      ]
+    },
+    {
+      "name": "FV Hospital",
+      "aliases": [
+        "Bệnh viện FV"
+      ]
+    },
+    {
+      "name": "Bệnh viện Đa khoa Tâm Anh",
+      "aliases": [
+        "BVĐK Tâm Anh",
+        "Tâm Anh Hospital"
+      ]
+    },
+    {
+      "name": "Hoàn Mỹ",
+      "aliases": [
+        "Bệnh viện Hoàn Mỹ",
+        "Tập đoàn Y khoa Hoàn Mỹ"
+      ]
+    },
+    {
+      "name": "Long Châu",
+      "aliases": [
+        "Nhà thuốc Long Châu",
+        "FPT Long Châu"
+      ]
+    },
+    {
+      "name": "Pharmacity"
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "ngành y tế",
+      "thị trường dược",
+      "thị trường y tế",
+      "bệnh viện tư nhân",
+      "y tế tư nhân"
+    ],
+    "topics": [
+      "pricing",
+      "insurance",
+      "policy",
+      "pharma",
+      "investment"
+    ]
+  },
+  "topics": [
+    {
+      "id": "pricing",
+      "label": "Giá dịch vụ / Viện phí",
+      "keywords": [
+        "giá dịch vụ y tế",
+        "viện phí",
+        "giá khám",
+        "bảng giá",
+        "chi phí điều trị",
+        "tăng giá dịch vụ"
+      ]
+    },
+    {
+      "id": "insurance",
+      "label": "Bảo hiểm y tế",
+      "keywords": [
+        "bảo hiểm y tế",
+        "BHYT",
+        "bảo hiểm sức khoẻ",
+        "thanh toán bảo hiểm",
+        "quỹ bảo hiểm"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Chính sách / Quy định",
+      "keywords": [
+        "Bộ Y tế",
+        "Luật Khám bệnh",
+        "thông tư",
+        "nghị định",
+        "cấp phép hành nghề",
+        "quy định mới",
+        "Sở Y tế"
+      ]
+    },
+    {
+      "id": "pharma",
+      "label": "Thuốc / Vật tư",
+      "keywords": [
+        "thuốc",
+        "dược phẩm",
+        "vắc xin",
+        "thiếu thuốc",
+        "đấu thầu thuốc",
+        "vật tư y tế",
+        "cấp phép lưu hành"
+      ]
+    },
+    {
+      "id": "technology",
+      "label": "Công nghệ / Thiết bị",
+      "keywords": [
+        "thiết bị y tế",
+        "robot phẫu thuật",
+        "bệnh án điện tử",
+        "y tế số",
+        "khám từ xa",
+        "telemedicine",
+        "AI chẩn đoán"
+      ]
+    },
+    {
+      "id": "investment",
+      "label": "Đầu tư / Mở rộng",
+      "keywords": [
+        "khai trương",
+        "bệnh viện mới",
+        "phòng khám mới",
+        "đầu tư",
+        "mua lại",
+        "mở rộng chuỗi",
+        "gọi vốn"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "Chất lượng / Sự cố",
+      "keywords": [
+        "sự cố y khoa",
+        "quá tải",
+        "chất lượng dịch vụ",
+        "phản ánh",
+        "khiếu nại",
+        "xử phạt",
+        "đình chỉ"
+      ]
+    },
+    {
+      "id": "public_health",
+      "label": "Dịch tễ / Y tế công cộng",
+      "keywords": [
+        "dịch bệnh",
+        "ổ dịch",
+        "tiêm chủng",
+        "sốt xuất huyết",
+        "cúm",
+        "cảnh báo y tế"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "y tế",
+      "bệnh viện",
+      "phòng khám",
+      "bác sĩ",
+      "dược",
+      "thuốc",
+      "bảo hiểm y tế",
+      "sức khoẻ",
+      "sức khỏe",
+      "healthcare",
+      "hospital"
+    ],
+    "exclude": [
+      "tuyển cộng tác viên"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng trưởng",
+      "khởi sắc",
+      "tích cực",
+      "hiệu quả",
+      "đánh giá cao",
+      "hài lòng",
+      "đột phá",
+      "thành công",
+      "cứu sống"
+    ],
+    "negative": [
+      "sai phạm",
+      "khiếu nại",
+      "bức xúc",
+      "thua lỗ",
+      "sụt giảm",
+      "đình chỉ",
+      "xử phạt",
+      "lừa đảo",
+      "sự cố",
+      "quá tải",
+      "thiếu thuốc",
+      "tử vong",
+      "biến chứng"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": true
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thị trường y tế và chăm sóc sức khoẻ tại Việt Nam ở cấp tổ chức: bệnh viện, phòng khám, nhà thuốc, doanh nghiệp dược và thiết bị, cơ quan quản lý. Tuyệt đối không ghi nhận tên, tình trạng bệnh hay thông tin của bệnh nhân hoặc nhân viên y tế cụ thể; tin chủ yếu kể về ca bệnh của một cá nhân thì relevant=false. Không đưa lời khuyên y khoa.",
+    "importance": "3: chính sách hay giá dịch vụ mới, thay đổi bảo hiểm y tế, thiếu thuốc diện rộng, xử phạt hay đình chỉ cơ sở, dịch bệnh lan rộng; 2: khai trương, đầu tư, công nghệ mới; 1: tin chung."
+  },
+  "expireUnverifiedAfterHours": 1440,
+  "sources": [
+    {
+      "name": "VnExpress Sức khoẻ",
+      "url": "https://vnexpress.net/rss/suc-khoe.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}
