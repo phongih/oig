@@ -1,0 +1,281 @@
+{
+  "format": "oig.pack/v1",
+  "id": "expat-recruitment",
+  "version": "1.0.0",
+  "name": "Tuyển dụng giáo viên nước ngoài",
+  "description": "Thị trường tuyển giáo viên nước ngoài cho trường học tại Việt Nam: vị trí đối thủ đang tuyển, lương và phúc lợi, giấy phép lao động và visa, yêu cầu bằng cấp, hội chợ tuyển dụng, cung nhân lực. Chỉ phân tích ở cấp trường và tổ chức, không lập hồ sơ cá nhân.",
+  "sector": "Tuyển dụng",
+  "entityLabel": "Trường / Đơn vị tuyển dụng",
+  "entities": [
+    {
+      "name": "SSIS",
+      "domains": [
+        "ssis.edu.vn"
+      ],
+      "aliases": [
+        "Saigon South International School"
+      ]
+    },
+    {
+      "name": "AIS",
+      "domains": [
+        "aisvietnam.com"
+      ],
+      "aliases": [
+        "Australian International School"
+      ]
+    },
+    {
+      "name": "BIS HCMC",
+      "aliases": [
+        "British International School"
+      ]
+    },
+    {
+      "name": "ISHCMC",
+      "aliases": [
+        "International School Ho Chi Minh City"
+      ]
+    },
+    {
+      "name": "Vinschool"
+    },
+    {
+      "name": "TES",
+      "domains": [
+        "tes.com"
+      ],
+      "aliases": [
+        "Tes Jobs"
+      ]
+    },
+    {
+      "name": "Search Associates",
+      "domains": [
+        "searchassociates.com"
+      ]
+    },
+    {
+      "name": "Schrole",
+      "aliases": [
+        "Schrole Connect"
+      ]
+    },
+    {
+      "name": "ISS",
+      "aliases": [
+        "International Schools Services"
+      ]
+    },
+    {
+      "name": "Teach Away",
+      "domains": [
+        "teachaway.com"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "international teachers",
+      "expat teachers",
+      "giáo viên nước ngoài",
+      "teacher shortage",
+      "international school recruitment",
+      "thị trường tuyển dụng giáo viên"
+    ],
+    "topics": [
+      "compensation",
+      "work_permit",
+      "regulation",
+      "supply",
+      "recruitment_events"
+    ]
+  },
+  "topics": [
+    {
+      "id": "vacancies",
+      "label": "Vị trí đang tuyển",
+      "keywords": [
+        "vacancy",
+        "vacancies",
+        "job opening",
+        "now hiring",
+        "we are hiring",
+        "position available",
+        "teaching position",
+        "tuyển giáo viên",
+        "tuyển dụng giáo viên",
+        "homeroom teacher",
+        "subject teacher",
+        "start date"
+      ]
+    },
+    {
+      "id": "compensation",
+      "label": "Lương / Phúc lợi",
+      "keywords": [
+        "salary",
+        "salary package",
+        "compensation",
+        "housing allowance",
+        "flight allowance",
+        "relocation allowance",
+        "health insurance",
+        "tuition waiver",
+        "lương",
+        "phụ cấp nhà ở",
+        "phúc lợi"
+      ]
+    },
+    {
+      "id": "work_permit",
+      "label": "Giấy phép lao động / Visa",
+      "keywords": [
+        "work permit",
+        "giấy phép lao động",
+        "work visa",
+        "temporary residence card",
+        "thẻ tạm trú",
+        "lý lịch tư pháp",
+        "criminal background check",
+        "hợp pháp hóa lãnh sự",
+        "legalisation",
+        "degree verification"
+      ]
+    },
+    {
+      "id": "qualifications",
+      "label": "Yêu cầu bằng cấp",
+      "keywords": [
+        "teaching license",
+        "teaching licence",
+        "QTS",
+        "PGCE",
+        "TEFL",
+        "CELTA",
+        "bachelor's degree",
+        "years of experience",
+        "IB trained",
+        "chứng chỉ giảng dạy"
+      ]
+    },
+    {
+      "id": "recruitment_events",
+      "label": "Hội chợ / Mùa tuyển dụng",
+      "keywords": [
+        "recruitment fair",
+        "job fair",
+        "virtual fair",
+        "recruiting season",
+        "hiring season",
+        "hội chợ tuyển dụng"
+      ]
+    },
+    {
+      "id": "regulation",
+      "label": "Chính sách / Quy định",
+      "keywords": [
+        "lao động nước ngoài",
+        "foreign workers",
+        "foreign employees",
+        "quy định mới",
+        "nghị định",
+        "thông tư",
+        "thuế thu nhập cá nhân",
+        "personal income tax",
+        "cấp phép"
+      ]
+    },
+    {
+      "id": "supply",
+      "label": "Cung nhân lực / Giữ chân",
+      "keywords": [
+        "teacher shortage",
+        "thiếu giáo viên",
+        "teacher retention",
+        "retention",
+        "turnover",
+        "attrition",
+        "cost of living",
+        "quality of life",
+        "nghỉ việc"
+      ]
+    },
+    {
+      "id": "vetting",
+      "label": "Thẩm định hồ sơ / Bảo vệ trẻ em",
+      "keywords": [
+        "safeguarding",
+        "child protection",
+        "reference check",
+        "bằng giả",
+        "fake degree",
+        "fraudulent certificate",
+        "thẩm định hồ sơ"
+      ],
+      "hint": "Chỉ ghi nhận ở cấp chính sách và tổ chức, không nêu cá nhân"
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "giáo viên nước ngoài",
+      "foreign teacher",
+      "foreign teachers",
+      "expat",
+      "international teacher",
+      "international teachers",
+      "native teacher",
+      "giáo viên bản ngữ",
+      "work permit",
+      "giấy phép lao động",
+      "lao động nước ngoài",
+      "teaching position",
+      "teaching job",
+      "teaching jobs",
+      "teacher vacancy",
+      "recruitment fair",
+      "international school",
+      "trường quốc tế"
+    ],
+    "exclude": [
+      "looking for a teaching job",
+      "seeking a teaching position",
+      "seeking a position",
+      "my CV",
+      "my resume",
+      "available to teach",
+      "đang tìm việc",
+      "cần tìm việc"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "competitive salary",
+      "attractive package",
+      "high retention",
+      "tăng lương",
+      "cải thiện phúc lợi"
+    ],
+    "negative": [
+      "teacher shortage",
+      "thiếu giáo viên",
+      "delays",
+      "chậm cấp",
+      "bị từ chối",
+      "bằng giả",
+      "high turnover",
+      "xử phạt"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn hỗ trợ bộ phận nhân sự của một trường quốc tế tại Việt Nam theo dõi thị trường tuyển giáo viên nước ngoài. Ghi nhận ở cấp trường và tổ chức: vị trí đối thủ đang tuyển (môn, cấp lớp, thời điểm bắt đầu), lương và phúc lợi được công bố, yêu cầu bằng cấp, quy định về giấy phép lao động, visa và thuế, hội chợ tuyển dụng, tình hình thiếu hụt và giữ chân giáo viên. Tuyệt đối không ghi tên, ảnh, quốc tịch, hồ sơ hay thông tin liên hệ của ứng viên hoặc giáo viên cụ thể. Bài đăng của cá nhân tìm việc thì relevant=false. Tin về sai phạm của một cá nhân chỉ ghi nhận hệ quả về quy định hay quy trình, không ghi danh tính.",
+    "importance": "3: quy định mới về giấy phép lao động, visa hay thuế đối với người nước ngoài; đối thủ công bố mức lương hoặc phúc lợi; đợt tuyển hay nghỉ việc lớn; 2: vị trí đang tuyển của đối thủ, hội chợ tuyển dụng; 1: tin chung."
+  },
+  "expireUnverifiedAfterHours": 2160,
+  "sources": []
+}
