@@ -170,7 +170,8 @@ export function AdminAudit({ session }: { session: Session }) {
   const { data, error, loading, reload } = useApi<{ data: AuditRow[] }>(session, '/v1/admin/audit?limit=300');
   if (loading && !data) return <Loading />;
   if (error) return <Notice kind="error">{error}</Notice>;
-  const rows = (data?.data ?? []).filter((r) => filter === 'all' || r.decision === 'deny' || r.action === 'fetch.config_error');
+  const isWait = (r: AuditRow) => r.decision === 'deny' && (r.reason ?? '').startsWith('rate_limit');
+  const rows = (data?.data ?? []).filter((r) => filter === 'all' || ((r.decision === 'deny' && !isWait(r)) || r.action === 'fetch.config_error'));
   return (
     <>
       <PageHead title="Audit hệ thống">
@@ -184,7 +185,7 @@ export function AdminAudit({ session }: { session: Session }) {
             <tr key={r.id}>
               <td className="nowrap" title={r.at}>{when(r.at)}</td>
               <td>{r.action}<span className="row-sub">{r.actor}</span></td>
-              <td data-label="Quyết định">{r.decision ? <span className={r.decision === 'allow' ? 'ok' : 'bad'}>{r.decision === 'allow' ? 'Cho phép' : 'Từ chối'}</span> : <span className="muted">—</span>}</td>
+              <td>{r.decision ? <span className={r.decision === 'allow' ? 'ok' : 'bad'}>{r.decision === 'allow' ? 'Cho phép' : 'Từ chối'}</span> : <span className="muted">—</span>}</td>
               <td className="wrap"><span className="row-title">{r.target}</span>{r.reason && <span className="row-sub">{r.reason}</span>}</td>
             </tr>
           ))}

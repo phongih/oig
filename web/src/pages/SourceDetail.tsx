@@ -115,7 +115,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
   }
 
   const packFields = (packId: string) => catalog?.packs.find((p) => p.id === packId)?.configFields ?? [];
-  const lastDecision = data.decisions.find((d) => d.action === 'fetch' || d.action === 'fetch.config_error');
+  const lastDecision = data.decisions.find((d) => (d.action === 'fetch' || d.action === 'fetch.config_error') && !(d.reason ?? '').startsWith('rate_limit'));
 
   return (
     <>
@@ -227,7 +227,9 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
             <tbody>{data.decisions.map((d) => (
               <tr key={d.id}>
                 <td className="nowrap">{when(d.at)}</td>
-                <td data-label="Quyết định">{d.decision === 'allow' ? <span className="ok">Cho phép</span> : <span className="bad">{d.action === 'fetch.config_error' ? 'Thiếu cấu hình' : 'Từ chối'}</span>}</td>
+                <td data-label="Quyết định">{d.decision === 'allow' ? <span className="ok">Cho phép</span>
+                  : (d.reason ?? '').startsWith('rate_limit') ? <span className="wait">Chờ lượt</span>
+                  : <span className="bad">{d.action === 'fetch.config_error' ? 'Thiếu cấu hình' : 'Từ chối'}</span>}</td>
                 <td className="wrap">{d.reason}</td>
               </tr>))}</tbody>
           </table>

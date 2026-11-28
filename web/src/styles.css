@@ -37,6 +37,7 @@ h2 { font-size: 1.05rem; margin: 2.2rem 0 0.6rem; }
 .num { text-align: right; }
 .ok { color: var(--verified); font-weight: 500; }
 .bad { color: var(--rejected); font-weight: 500; }
+.wait { color: var(--unverified); font-weight: 500; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--sheet); padding: 0.5rem 0.75rem; z-index: 10; }
