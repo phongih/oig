@@ -293,6 +293,18 @@ Tương ứng giữa v2 và OIG:
 
 Thiếu credential thì nguồn sẽ được bỏ qua và ghi audit (`fetch.config_error`), không retry. Credential chỉ được gửi cho nguồn `authorized`, và bị gỡ khỏi request nếu redirect sang host khác.
 
+## Pack 02 — Thị trường giáo dục (`education`)
+
+Mỗi tài liệu liên quan tạo **một signal**, gồm: trường nào, thuộc chủ đề nào, sắc thái, tóm tắt tiếng Việt, và các dữ kiện (mức phí, tỷ lệ, ngày, hạn chót).
+
+- **11 chủ đề:** 8 tiêu chí trong báo cáo so sánh của SNA (Học phí, Chương trình học, CSVC, Đội ngũ GV, Đầu ra, Vị trí/Đi lại, Sĩ số, Ngoại khoá) và 3 chủ đề tuyển sinh (Tuyển sinh/Sự kiện, Học bổng, Tuyển dụng).
+- **Cấu hình theo tenant:** danh sách trường theo dõi, mỗi dòng `Tên | domain | tên gọi khác`. Bài trên domain của trường được gán cho trường đó. Bài báo nhắc **nhiều** trường được xếp vào **Thị trường chung**, kèm danh sách các trường được nhắc. Bài không liên quan (ví dụ tin giá xăng) bị loại trước khi gọi AI, nên không tốn token.
+- **Trang theo dõi thay đổi** (mẫu "Trang web"): lần thu thập đầu tiên là mốc. Các lần sau, signal mô tả **phần thay đổi** (diff dòng), ví dụ học phí lớp 1–5 từ 600 lên 630 triệu.
+- **AI (Groq)** dùng ngân sách của tenant. Không có AI thì Pack dùng bộ quy tắc từ khoá tiếng Việt và tiếng Anh, so khớp được cả khi viết không dấu; chủ đề lấy từ tiêu đề được tính gấp đôi, từ khoá chỉ xuất hiện một lần ở thân bài không đủ để gán chủ đề. Mỗi signal ghi rõ cách phân loại trong `payload.method`.
+- **Console → Thị trường:** ma trận trường × chủ đề (30, 90 hoặc 365 ngày). Bấm vào một ô để xem tin; ô viền đỏ có tin tiêu cực, chấm xanh là có tin chưa xem.
+
+Bật cho SNA: thêm nguồn (Website, Trang web, RSS báo chí), gắn cho tenant với Pack **Thị trường giáo dục**, điền danh sách trường, rồi đặt ngân sách AI ở Tenant → Ngân sách AI. Mỗi tài liệu tốn khoảng 2.000–3.000 token khi gọi AI.
+
 ## Chưa có
 
-Entity resolution (Knowledge Store); Pack 02 Education và Pack 03 Learning Market; S5 tích hợp EduOS/OGC; webhooks/alerts (S6).
+Entity resolution (Knowledge Store); Pack 03 Learning Market (OGC); S5 tích hợp EduOS/OGC; webhooks/alerts (S6).

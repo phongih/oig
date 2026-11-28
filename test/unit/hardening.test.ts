@@ -50,7 +50,7 @@ describe('tenant regex sandbox (anti ReDoS)', () => {
   it('skips only the bad pattern; other patterns in the same config still produce signals', async () => {
     const out = await referralPack.classify(
       { id: 'd', sourceId: 's', canonicalUrl: null, title: null, bodyText: 'a'.repeat(40) + '! https://example.org/invite/OK1', author: null, publishedAt: null, language: null, nearDuplicateOf: null, firstSeenAt: new Date(), metadata: {} },
-      { tenantId: 't', llm: { complete: async () => ({ status: 'skipped', reason: 'no_provider' }) }, config: { patterns: ['(a+)+$', String.raw`https://example\.org/invite/\w+`] }, source: { id: 's', name: 'n', url: 'u', category: 'web' } },
+      { tenantId: 't', llm: { complete: async () => ({ status: 'skipped', reason: 'no_provider' }) }, config: { patterns: ['(a+)+$', String.raw`https://example\.org/invite/\w+`] }, source: { id: 's', name: 'n', url: 'u', category: 'web', kind: 'rss' } },
     );
     expect(out.map((s) => s.signalKey)).toEqual(['https://example.org/invite/OK1']);
   });

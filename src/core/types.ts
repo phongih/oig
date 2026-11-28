@@ -73,6 +73,8 @@ export interface NormalizedDocument {
   language: string | null;
   /** Set when this document is a near-duplicate (simhash) of an earlier one. */
   nearDuplicateOf: string | null;
+  /** Earlier version of the same item (same source + dedup key), when the content changed. */
+  previous?: { title: string | null; bodyText: string; firstSeenAt: Date } | null;
   firstSeenAt: Date;
   metadata: Record<string, unknown>;
 }
@@ -84,7 +86,7 @@ export interface PackContext {
   /** Tenant-bound LLM access. Returns 'skipped' when disabled, over budget, or for near-duplicates. */
   llm: PackLlm;
   config: Record<string, unknown>;
-  source: Pick<Source, 'id' | 'name' | 'url' | 'category'>;
+  source: Pick<Source, 'id' | 'name' | 'url' | 'category' | 'kind'>;
 }
 
 export interface SignalDraft {

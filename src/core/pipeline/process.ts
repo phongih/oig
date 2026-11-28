@@ -1,7 +1,7 @@
 import { getPack } from '../../packs/index.js';
 import { db, withTenant } from '../../lib/db.js';
 import { logger } from '../../lib/logger.js';
-import { getDocument } from '../store/documents.js';
+import { getDocument, getPreviousVersion } from '../store/documents.js';
 import { getSource } from '../store/sources.js';
 import { recordSignal } from '../store/signals.js';
 import { createPackLlm } from '../llm/client.js';
@@ -18,6 +18,7 @@ export async function processDocument(documentId: string, opts: { llm?: LlmProvi
   if (!doc) return { documentId, runs: [] };
   const source = await getSource(db(), doc.sourceId);
   if (!source) return { documentId, runs: [] };
+  doc.previous = await getPreviousVersion(db(), doc.id);
 
   const subs = await db().query(
     'SELECT tenant_id, pack_id, pack_config FROM oig_source_subscribers($1)',
@@ -39,7 +40,7 @@ export async function processDocument(documentId: string, opts: { llm?: LlmProvi
           nearDuplicate: doc.nearDuplicateOf !== null,
         }),
         config: sub.pack_config ?? {},
-        source: { id: source.id, name: source.name, url: source.url, category: source.category },
+        source: { id: source.id, name: source.name, url: source.url, category: source.category, kind: source.kind },
       });
       let newSignals = 0;
       await withTenant(sub.tenant_id, async (tx) => {

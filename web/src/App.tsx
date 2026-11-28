@@ -5,6 +5,7 @@ import { SourceDetail } from './pages/SourceDetail';
 import { SourceNew } from './pages/SourceNew';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
+import { Market } from './pages/Market';
 import { SignalDetail } from './pages/SignalDetail';
 import { Signals } from './pages/Signals';
 import { Sources } from './pages/Sources';
@@ -14,6 +15,7 @@ import { go, match, useRoute } from './router';
 const TENANT_NAV = [
   { href: '/', label: 'Tổng quan' },
   { href: '/signals', label: 'Signal' },
+  { href: '/market', label: 'Thị trường' },
   { href: '/sources', label: 'Nguồn' },
   { href: '/usage', label: 'Sử dụng AI' },
 ];
@@ -46,6 +48,7 @@ export function App() {
     const detail = match('/signals/:id', route);
     if (detail) page = <SignalDetail key={detail.id} session={session} id={detail.id!} />;
     else if (path === '/signals') page = <Signals session={session} route={route} />;
+    else if (path === '/market') page = <Market session={session} />;
     else if (path === '/sources') page = <Sources session={session} />;
     else if (path === '/usage') page = <Usage session={session} />;
     else page = <Overview session={session} />;

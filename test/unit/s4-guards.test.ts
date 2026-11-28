@@ -45,7 +45,7 @@ describe('credential guard', () => {
 });
 
 describe('referral pack v2 pattern', () => {
-  const ctx = { tenantId: 't', llm: { complete: async () => ({ status: 'skipped' as const, reason: 'no_provider' as const }) }, config: {}, source: { id: 's', name: 'n', url: 'u', category: 'web' as const } };
+  const ctx = { tenantId: 't', llm: { complete: async () => ({ status: 'skipped' as const, reason: 'no_provider' as const }) }, config: {}, source: { id: 's', name: 'n', url: 'u', category: 'web' as const, kind: 'rss' as const } };
   const doc = (bodyText: string, publishedAt: Date | null = null) => ({ id: 'd', sourceId: 's', canonicalUrl: null, title: null, bodyText, author: null, publishedAt, language: null, nearDuplicateOf: null, firstSeenAt: new Date(), metadata: {} });
 
   it('matches bare links (no scheme) and markdown links, normalizing to https', async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, type Provenance, type Session, type Signal, type SignalStatus } from '../api';
-import { ago, hostOf, PACK_LABEL, STATUS_LABEL, when } from '../format';
+import { ago, hostOf, KIND_LABEL, PACK_LABEL, SENTIMENT_LABEL, STATUS_LABEL, TOPIC_LABEL, when } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice, Status } from '../ui';
 
@@ -65,11 +65,44 @@ function Chain({ p, index, total }: { p: Provenance; index: number; total: numbe
   );
 }
 
-const ACTIONS: { to: SignalStatus; label: string; tone?: string }[] = [
-  { to: 'verified', label: 'Xác minh', tone: 'primary' },
-  { to: 'rejected', label: 'Từ chối' },
-  { to: 'expired', label: 'Đánh dấu hết hạn' },
-  { to: 'unverified', label: 'Đặt lại chưa xác minh' },
+function Analysis({ payload }: { payload: Record<string, unknown> }) {
+  const topics = Array.isArray(payload.topics) ? (payload.topics as string[]) : [];
+  const facts = Array.isArray(payload.facts) ? (payload.facts as { label: string; value: string; context?: string }[]) : [];
+  const changes = payload.changes as { added: string[]; removed: string[]; since?: string } | undefined;
+  return (
+    <section className="analysis" aria-labelledby="an-h">
+      <h2 id="an-h">Nội dung</h2>
+      <p className="analysis-summary">{String(payload.summary)}</p>
+      <dl className="kv">
+        {topics.length > 0 && <><dt>Chủ đề</dt><dd>{topics.map((t) => TOPIC_LABEL[t] ?? t).join(', ')}</dd></>}
+        {typeof payload.sentiment === 'string' && <><dt>Sắc thái</dt><dd className={payload.sentiment === 'negative' ? 'bad' : payload.sentiment === 'positive' ? 'ok' : ''}>{SENTIMENT_LABEL[payload.sentiment] ?? payload.sentiment}</dd></>}
+        {typeof payload.contentKind === 'string' && payload.contentKind !== 'other' && <><dt>Loại nội dung</dt><dd>{KIND_LABEL[payload.contentKind] ?? payload.contentKind}</dd></>}
+        <dt>Phân loại bằng</dt><dd>{payload.method === 'llm' ? 'AI' : 'Quy tắc từ khoá (AI chưa bật hoặc hết ngân sách)'}</dd>
+      </dl>
+      {facts.length > 0 && (
+        <table className="rows compact facts">
+          <thead><tr><th>Dữ kiện</th><th>Giá trị</th></tr></thead>
+          <tbody>{facts.map((f, i) => <tr key={i}><td>{f.label}</td><td className="wrap"><strong>{f.value}</strong>{f.context && f.context !== f.value && <span className="row-sub">{f.context}</span>}</td></tr>)}</tbody>
+        </table>
+      )}
+      {changes && (changes.added.length > 0 || changes.removed.length > 0) && (
+        <div className="changes">
+          <p className="small muted">Thay đổi so với phiên bản {changes.since ? when(changes.since) : 'trước'}:</p>
+          <ul>
+            {changes.removed.map((l, i) => <li key={`r${i}`} className="del"><span aria-label="Bỏ">−</span> {l}</li>)}
+            {changes.added.map((l, i) => <li key={`a${i}`} className="ins"><span aria-label="Thêm">+</span> {l}</li>)}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const ACTIONS: { to: SignalStatus; label: string; other: string; tone?: string }[] = [
+  { to: 'verified', label: 'Xác minh', other: 'Đã xử lý', tone: 'primary' },
+  { to: 'rejected', label: 'Từ chối', other: 'Không liên quan' },
+  { to: 'expired', label: 'Đánh dấu hết hạn', other: 'Lưu trữ' },
+  { to: 'unverified', label: 'Đặt lại chưa xác minh', other: 'Đánh dấu chưa xem' },
 ];
 
 export function SignalDetail({ session, id }: { session: Session; id: string }) {
@@ -101,7 +134,7 @@ export function SignalDetail({ session, id }: { session: Session; id: string }) 
     <>
       <p className="crumb"><a href="#/signals">Signal</a></p>
       <header className="detail-head">
-        <h1 className="detail-title"><Ext href={data.label}>{data.label}</Ext></h1>
+        <h1 className="detail-title">{isHttp(data.label) ? <Ext href={data.label}>{data.label}</Ext> : data.label}</h1>
         <div className="detail-meta">
           <Status value={data.status} />
           <span>{PACK_LABEL[data.pack_id] ?? data.pack_id}</span>
@@ -112,18 +145,20 @@ export function SignalDetail({ session, id }: { session: Session; id: string }) 
         {data.status_note && <p className="muted">Ghi chú: {data.status_note}</p>}
       </header>
 
+      {typeof data.payload.summary === 'string' && <Analysis payload={data.payload} />}
+
       <section className="verify" aria-labelledby="verify-h">
-        <h2 id="verify-h">Xác minh</h2>
+        <h2 id="verify-h">{data.pack_id === 'referral' ? 'Xác minh' : 'Xử lý'}</h2>
         {data.pack_id === 'referral' && (
           <p className="muted">Mở link bằng trình duyệt để biết còn lượt hay không. OIG không tự kiểm tra, vì claude.ai trả về cùng một trang cho mã còn dùng được, mã hết lượt và mã sai.</p>
         )}
         <label className="field">
           <span>Ghi chú (không bắt buộc)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="Ví dụ: còn lượt lúc 9:40" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={data.pack_id === 'referral' ? 'Ví dụ: còn lượt lúc 9:40' : 'Ví dụ: đã báo ban tuyển sinh'} />
         </label>
         <div className="actions">
           {ACTIONS.filter((a) => a.to !== data.status).map((a) => (
-            <button key={a.to} className={`btn ${a.tone === 'primary' ? 'btn-primary' : ''}`} disabled={busy} onClick={() => setStatus(a.to)}>{a.label}</button>
+            <button key={a.to} className={`btn ${a.tone === 'primary' ? 'btn-primary' : ''}`} disabled={busy} onClick={() => setStatus(a.to)}>{data.pack_id === 'referral' ? a.label : a.other}</button>
           ))}
         </div>
         {done && <p className="form-ok" role="status">{done}</p>}

@@ -12,6 +12,9 @@ const listQuery = z.object({
   since: z.coerce.date().optional(),
   /** v2 MaxAgeHours: only signals whose source post is at most this old. */
   postedWithinHours: z.coerce.number().positive().max(24 * 365).optional(),
+  /** Education pack filters (payload fields). */
+  school: z.string().max(60).optional(),
+  topic: z.string().max(40).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().optional(),
 });
@@ -106,10 +109,30 @@ export function tenantRouter(): Router {
     res.json(out);
   });
 
+  r.get('/packs/education/matrix', async (req, res) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 90) || 90, 1), 730);
+    const rows = await withTenant(req.tenant!.tenantId, async (tx) => {
+      const { rows } = await tx.query(
+        `SELECT payload->>'school' AS school, max(payload->>'schoolName') AS school_name, t.topic,
+                count(*)::int AS n,
+                count(*) FILTER (WHERE payload->>'sentiment' IN ('negative', 'mixed'))::int AS negative,
+                count(*) FILTER (WHERE status = 'unverified')::int AS unread,
+                max(COALESCE(event_at, first_seen_at)) AS latest
+           FROM signals, jsonb_array_elements_text(COALESCE(payload->'topics', '[]'::jsonb)) AS t(topic)
+          WHERE pack_id = 'education' AND COALESCE(event_at, first_seen_at) >= now() - ($1::int * interval '1 day')
+          GROUP BY 1, 3`,
+        [days],
+      );
+      return rows;
+    });
+    const { TOPICS } = await import('../packs/education/topics.js');
+    res.json({ days, topics: TOPICS.map((t) => ({ id: t.id, label: t.label })), cells: rows });
+  });
+
   r.get('/signals', async (req, res) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return res.status(400).json({ error: z.prettifyError(q.error) });
-    const { pack, type, status, since, postedWithinHours, limit, cursor } = q.data;
+    const { pack, type, status, since, postedWithinHours, school, topic, limit, cursor } = q.data;
     const where: string[] = [];
     const args: unknown[] = [];
     const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
@@ -117,6 +140,8 @@ export function tenantRouter(): Router {
     if (type) add('type = ?', type);
     if (status) add('status = ?', status);
     if (since) add('first_seen_at >= ?', since);
+    if (school) add("payload->>'school' = ?", school);
+    if (topic) add("jsonb_exists(COALESCE(payload->'topics', '[]'::jsonb), ?)", topic);
     if (postedWithinHours) add("COALESCE(event_at, first_seen_at) >= now() - (?::float8 * interval '1 hour')", postedWithinHours);
     if (cursor) {
       const c = decodeCursor(cursor);

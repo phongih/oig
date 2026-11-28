@@ -51,7 +51,7 @@ export async function upsertDocument(
   const row = rows[0];
   let nearDuplicateOf: string | null = row.near_duplicate_of;
   if (row.inserted && sh !== null) {
-    nearDuplicateOf = await linkNearDuplicate(tx, row.id, sh);
+    nearDuplicateOf = await linkNearDuplicate(tx, row.id, sh, input.sourceId, n.dedupKey);
   }
   return { id: row.id, inserted: row.inserted, nearDuplicateOf };
 }
@@ -62,15 +62,18 @@ export async function upsertDocument(
  * first seen in the last NEAR_DUPLICATE_WINDOW_DAYS. Exact scan with bit_count;
  * fine to ~10^6 fingerprinted rows. Beyond that, switch to multi-index hashing.
  */
-async function linkNearDuplicate(tx: Tx, documentId: string, sh: bigint): Promise<string | null> {
+async function linkNearDuplicate(tx: Tx, documentId: string, sh: bigint, sourceId: string, dedupKey: string): Promise<string | null> {
+  // Earlier versions of the same item (same source + key) are not duplicates: a small
+  // edit to a watched page is exactly the change we want to analyse.
   const { rows } = await tx.query(
     `SELECT id, bit_count((simhash # $1::bigint)::bit(64))::int AS dist
        FROM documents
       WHERE id <> $2 AND simhash IS NOT NULL AND near_duplicate_of IS NULL
         AND first_seen_at >= now() - make_interval(days => $3)
+        AND NOT (source_id = $4 AND dedup_key = $5)
       ORDER BY dist ASC, first_seen_at ASC
       LIMIT 1`,
-    [toSigned64(sh).toString(), documentId, NEAR_DUPLICATE_WINDOW_DAYS],
+    [toSigned64(sh).toString(), documentId, NEAR_DUPLICATE_WINDOW_DAYS, sourceId, dedupKey],
   );
   const best = rows[0];
   if (!best || best.dist > NEAR_DUPLICATE_MAX_DISTANCE) return null;
@@ -94,7 +97,23 @@ export async function getDocument(q: Pick<Tx, 'query'>, id: string): Promise<Nor
     publishedAt: r.published_at,
     language: r.language,
     nearDuplicateOf: r.near_duplicate_of,
+    previous: null,
     firstSeenAt: r.first_seen_at,
     metadata: r.metadata ?? {},
   };
+}
+
+/** The most recent earlier version of the same item (content changed under the same key). */
+export async function getPreviousVersion(q: Pick<Tx, 'query'>, documentId: string): Promise<NormalizedDocument['previous']> {
+  const { rows } = await q.query(
+    `SELECT p.title, p.body_text, p.first_seen_at
+       FROM documents d
+       JOIN documents p ON p.source_id = d.source_id AND p.dedup_key = d.dedup_key AND p.id <> d.id
+                       AND p.first_seen_at < d.first_seen_at
+      WHERE d.id = $1
+      ORDER BY p.first_seen_at DESC LIMIT 1`,
+    [documentId],
+  );
+  const r = rows[0];
+  return r ? { title: r.title, bodyText: r.body_text, firstSeenAt: r.first_seen_at } : null;
 }

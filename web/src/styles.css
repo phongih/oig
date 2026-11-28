@@ -268,3 +268,33 @@ h2.step::before { content: counter(step) '. '; color: var(--graphite); font-weig
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ── Market matrix ───────────────────────────────── */
+.matrix-wrap { overflow-x: auto; margin: 1rem 0; max-width: 100%; }
+.matrix { border-collapse: separate; border-spacing: 2px; font-size: 0.9rem; }
+.matrix thead th { font-weight: 500; color: var(--graphite); font-size: 0.78rem; vertical-align: bottom; padding: 0 0.2rem 0.4rem; width: 64px; }
+.matrix thead th span { display: block; line-height: 1.2; }
+.matrix .matrix-school { text-align: left; min-width: 200px; padding: 0.35rem 0.75rem 0.35rem 0; font-weight: 500; }
+.matrix th.matrix-school a { color: var(--ink); text-decoration: none; }
+.matrix th.matrix-school a:hover { text-decoration: underline; }
+.matrix .cell { text-align: center; height: 40px; border-radius: 4px; padding: 0; }
+.matrix .cell a { display: flex; align-items: center; justify-content: center; gap: 3px; height: 100%; color: var(--ink); text-decoration: none; font-weight: 500; }
+.matrix .cell.empty { color: var(--rule); }
+.matrix .cell.l1 { background: #dfe6f2; }
+.matrix .cell.l2 { background: #bccce6; }
+.matrix .cell.l3 { background: #8ea9d6; }
+.matrix .cell.l4 { background: #2f5da8; }
+.matrix .cell.l4 a { color: #fff; }
+.matrix .cell.neg { box-shadow: inset 0 0 0 2px var(--rejected); }
+.matrix .cell .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--evidence); }
+.matrix .cell.l4 .dot { background: #fff; }
+.matrix .total { padding-left: 0.75rem; font-weight: 600; }
+
+/* ── Analysis on signal detail ───────────────────── */
+.analysis { max-width: 880px; margin-bottom: 1.5rem; }
+.analysis-summary { font-size: 1.05rem; max-width: 72ch; }
+.facts { max-width: 720px; margin-bottom: 1rem; }
+.changes ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.2rem; max-width: 880px; }
+.changes li { padding: 0.25rem 0.6rem; border-radius: 4px; overflow-wrap: anywhere; font-size: 0.9rem; }
+.changes li.del { background: #f6e3e1; color: #6e1a14; text-decoration: line-through; }
+.changes li.ins { background: #e2efe6; color: #1d4d31; }

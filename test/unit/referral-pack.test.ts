@@ -6,7 +6,7 @@ const doc = (bodyText: string, metadata: Record<string, unknown> = {}): Normaliz
   id: 'd1', sourceId: 's1', canonicalUrl: 'https://example.com/post', title: 'Post', bodyText, author: null,
   publishedAt: null, language: null, nearDuplicateOf: null, firstSeenAt: new Date(), metadata,
 });
-const ctx = (config: Record<string, unknown> = {}) => ({ tenantId: 't', llm: { complete: async () => ({ status: 'skipped' as const, reason: 'no_provider' as const }) }, config, source: { id: 's1', name: 'Ex', url: 'https://example.com', category: 'web' as const } });
+const ctx = (config: Record<string, unknown> = {}) => ({ tenantId: 't', llm: { complete: async () => ({ status: 'skipped' as const, reason: 'no_provider' as const }) }, config, source: { id: 's1', name: 'Ex', url: 'https://example.com', category: 'web' as const, kind: 'rss' as const } });
 
 describe('referral pack', () => {
   it('extracts and normalizes default-pattern links, deduplicating within a document', async () => {

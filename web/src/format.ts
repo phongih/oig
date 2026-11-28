@@ -1,8 +1,13 @@
 const rtf = new Intl.RelativeTimeFormat('vi', { numeric: 'auto' });
 const dtf = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
+/** Relative time, lower-case so it reads naturally mid-sentence ("mới nhất hôm qua"). */
 export function ago(iso: string | null | undefined): string {
   if (!iso) return '—';
+  return relative(iso).replace(/^\p{Lu}/u, (c) => c.toLowerCase());
+}
+
+function relative(iso: string): string {
   const s = (new Date(iso).getTime() - Date.now()) / 1000;
   const abs = Math.abs(s);
   if (abs < 60) return rtf.format(Math.round(s), 'second');
@@ -36,3 +41,11 @@ export function hostOf(url: string | null | undefined): string {
     return url;
   }
 }
+
+export const TOPIC_LABEL: Record<string, string> = {
+  tuition: 'Học phí', curriculum: 'Chương trình học', facilities: 'Cơ sở vật chất', teachers: 'Đội ngũ giáo viên',
+  outcomes: 'Đầu ra / Kết quả', location: 'Vị trí / Đi lại', class_size: 'Sĩ số lớp', extracurricular: 'Hoạt động ngoại khóa',
+  admissions: 'Tuyển sinh / Sự kiện', scholarship: 'Học bổng', recruitment: 'Tuyển dụng',
+};
+export const SENTIMENT_LABEL: Record<string, string> = { positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung lập', mixed: 'Trái chiều' };
+export const KIND_LABEL: Record<string, string> = { official: 'Trường tự đăng', press: 'Báo chí', parent: 'Ý kiến phụ huynh', other: 'Khác' };

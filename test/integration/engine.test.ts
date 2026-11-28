@@ -181,4 +181,29 @@ run('source administration engine (integration)', () => {
     expect(r.body.subscriptions).toEqual([]);
     expect((await A(request(app).delete(`/v1/admin/tenants/${tenantId}/subscriptions/${sourceId}/referral`))).status).toBe(404);
   });
+
+  it('Pack 02 end to end: subscribe with watched schools, collect, then matrix and filters', async () => {
+    const { collectSource } = await import('../../src/core/pipeline/collect.js');
+    const { processDocument } = await import('../../src/core/pipeline/process.js');
+    const { createRuntime } = await import('../../src/core/runtime.js');
+    const key = (await A(request(app).post(`/v1/admin/tenants/${tenantId}/api-keys`)).send({ scopes: ['signals:read'] })).body.apiKey;
+    const host = new URL(base).host.split(':')[0];
+    const bad = await A(request(app).post(`/v1/admin/tenants/${tenantId}/subscriptions`)).send({ sourceId, packId: 'education', packConfig: { schools: [' | x'] } });
+    expect(bad.status).toBe(400);
+    const sub = await A(request(app).post(`/v1/admin/tenants/${tenantId}/subscriptions`)).send({ sourceId, packId: 'education', packConfig: { schools: [`Trường Mẫu | ${host} | Truong Mau`] } });
+    expect(sub.status, JSON.stringify(sub.body)).toBe(201);
+    // Documents already exist (collected earlier); re-run the packs on them as the worker would.
+    const docs = await admin.query('SELECT id FROM documents WHERE source_id = $1', [sourceId]);
+    for (const d of docs.rows) await processDocument(d.id);
+    void collectSource; void createRuntime;
+
+    const T = (r: request.Test) => r.set('authorization', `Bearer ${key}`);
+    const m = await T(request(app).get('/v1/packs/education/matrix?days=365'));
+    expect(m.body.topics).toHaveLength(11);
+    const cells = m.body.cells.filter((c: any) => c.school === 'truong-mau');
+    expect(cells.map((c: any) => c.topic).sort()).toEqual(expect.arrayContaining(['admissions', 'scholarship']));
+    const f = await T(request(app).get('/v1/signals?pack=education&school=truong-mau&topic=scholarship'));
+    expect(f.body.data).toHaveLength(1);
+    expect(f.body.data[0].payload).toMatchObject({ schoolName: 'Trường Mẫu', method: 'rules' });
+  });
 });
