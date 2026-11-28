@@ -1,4 +1,5 @@
 import { lookup } from 'node:dns/promises';
+import { lookup as dnsLookup } from 'node:dns';
 import { isIP } from 'node:net';
 
 /** Returns true for loopback, private, link-local, CGNAT, multicast and reserved ranges. */
@@ -48,5 +49,33 @@ export function createNetworkGuard(opts: { allowPrivate: boolean }): NetworkGuar
       const bad = addrs.find(isPrivateAddress);
       return bad ? `${host} resolves to non-public address ${bad}` : null;
     },
+  };
+}
+
+type LookupCb = (err: NodeJS.ErrnoException | null, address: string | { address: string; family: number }[], family?: number) => void;
+
+/**
+ * `lookup` for the socket layer: the address actually connected to is the one
+ * checked here, so a host cannot pass the policy check and then re-resolve to a
+ * private address (DNS rebinding). IP literals skip lookup; the policy-time
+ * check covers those.
+ */
+export function createGuardedLookup(opts: { allowPrivate: boolean }) {
+  return (hostname: string, options: { all?: boolean; family?: number } | undefined, cb: LookupCb): void => {
+    dnsLookup(hostname, { ...(options ?? {}), all: true }, (err, addrs) => {
+      if (err) return cb(err, '');
+      if (!opts.allowPrivate) {
+        const bad = addrs.find((a) => isPrivateAddress(a.address));
+        if (bad) {
+          const e = new Error(`${hostname} resolved to non-public address ${bad.address} at connect time`) as NodeJS.ErrnoException;
+          e.code = 'EOIGPRIVATE';
+          return cb(e, '');
+        }
+      }
+      const first = addrs[0];
+      if (!first) return cb(Object.assign(new Error(`no addresses for ${hostname}`), { code: 'ENOTFOUND' }), '');
+      if (options?.all) cb(null, addrs);
+      else cb(null, first.address, first.family);
+    });
   };
 }

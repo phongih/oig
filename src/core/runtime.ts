@@ -1,6 +1,6 @@
 import { config } from '../lib/config.js';
 import { createRawFetcher, type RawFetcher } from './collection/raw-fetch.js';
-import { createNetworkGuard } from './governance/network-guard.js';
+import { createGuardedLookup, createNetworkGuard } from './governance/network-guard.js';
 import { createPolicyEngine, type PolicyEngine } from './governance/policy-engine.js';
 import type { RateLimiter } from './governance/rate-limiter.js';
 import { createRobotsProvider } from './governance/robots.js';
@@ -16,6 +16,7 @@ export function createRuntime(rateLimiter: RateLimiter): Runtime {
     userAgent: cfg.OIG_USER_AGENT,
     timeoutMs: cfg.OIG_FETCH_TIMEOUT_MS,
     maxBytes: cfg.OIG_FETCH_MAX_BYTES,
+    lookup: createGuardedLookup({ allowPrivate: cfg.OIG_ALLOW_PRIVATE_NETWORKS }),
   });
   const network = createNetworkGuard({ allowPrivate: cfg.OIG_ALLOW_PRIVATE_NETWORKS });
   // robots.txt fetches must pass the same network guard as normal fetches.

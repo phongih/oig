@@ -4,7 +4,7 @@ Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn b�
 
 Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
 
-> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đang làm.** Chưa dùng cho production.
+> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đạt acceptance (test tự động).** Chưa dùng cho production.
 
 ## Luồng dữ liệu
 
@@ -120,7 +120,7 @@ Mọi request, kể cả từng bước redirect, đều đi qua `PolicyEngine.e
 2. Chỉ cho phép `http(s)`; không chấp nhận credential nằm trong URL.
 3. Host phải đã đăng ký cho nguồn (hoặc nằm trong `config.allowedHosts`). Redirect sang host lạ bị chặn.
 4. `browser` bị tắt cho tới khi có `allow_browser` kèm lý do.
-5. Network guard: chặn loopback, mạng private, link-local và metadata endpoint (chống SSRF).
+5. Network guard: chặn loopback, mạng private, link-local và metadata endpoint (chống SSRF). Địa chỉ được kiểm lại **ngay lúc mở socket**, nên DNS-rebinding không vượt qua được.
 6. robots.txt theo RFC 9309. 5xx hoặc lỗi mạng thì **fail closed**. Chỉ nguồn `authorized` mới được bỏ qua robots.txt.
 7. Rate limit theo host (mặc định 5 giây/request). Job bị dời lại chứ không thất bại.
 
@@ -149,8 +149,19 @@ Integration test kiểm tra: provenance chain, dedup khi re-fetch, version mới
 - [ ] Thay `DEFAULT_PATTERNS` trong `src/packs/referral/index.ts` bằng pattern thật lấy từ script v1/v2.
 - [ ] Review ToS cho từng nguồn của Referral Pack trước khi đăng ký nguồn.
 
-## Giới hạn đã biết (để cho S2/S3)
+## Nghiệm thu S2 — Evidence & Normalization
 
-- Network guard kiểm DNS trước khi fetch, nhưng chưa pin IP vào kết nối, nên vẫn còn khe hở DNS-rebinding. Sẽ dùng undici `connect.lookup` ở S2.
-- Pattern regex của tenant được giới hạn độ dài/số lượng nhưng chưa chạy sandbox, nên vẫn có rủi ro ReDoS. Hiện tại chỉ admin mới đặt được pattern.
-- Chưa có language detection, near-duplicate (simhash), entity resolution, LLM adapter (S3); webhooks/alerts (S6).
+| Acceptance (ADR-001 §5) | Bằng chứng |
+| --- | --- |
+| 100% `documents` có `evidence_id` | `NOT NULL` + FK trong schema; test `S2 acceptance` xác nhận 0 document bị gãy provenance, và evidence cùng nguồn |
+| Fetch lại nội dung không đổi → không tạo document mới | test `re-fetching unchanged content…`: `seen_count` tăng, không thêm document, không lưu lại raw |
+
+Hardening thêm trong S2:
+
+- **DNS-rebinding:** IP được kiểm lại ở tầng socket (`createGuardedLookup`).
+- **ReDoS:** regex của tenant chạy trong `vm` với ngân sách 250ms/pattern. Pattern quá hạn bị bỏ qua và ghi log; các pattern khác vẫn chạy bình thường.
+- **Retention:** có test cho việc xoá raw quá hạn, đồng thời kiểm tra hash, URL và thời điểm vẫn được giữ.
+
+## Chưa có (S3+)
+
+Language detection, near-duplicate (simhash), entity resolution, LLM adapter (S3); port script v1/v2 vào Referral Pack (S4); webhooks/alerts (S6).

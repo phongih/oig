@@ -1,3 +1,4 @@
+import { Agent, fetch as undiciFetch } from 'undici';
 import type { FetchResult } from '../types.js';
 
 export interface RawFetchOptions {
@@ -12,9 +13,17 @@ export type RawFetcher = (url: string, opts?: RawFetchOptions) => Promise<FetchR
 export class FetchTooLargeError extends Error {}
 
 /** Single low-level HTTP primitive: fixed UA, timeout, byte cap, no cookies, manual redirects. */
-export function createRawFetcher(cfg: { userAgent: string; timeoutMs: number; maxBytes: number }): RawFetcher {
+export function createRawFetcher(cfg: {
+  userAgent: string;
+  timeoutMs: number;
+  maxBytes: number;
+  /** Socket-level DNS lookup (see createGuardedLookup). */
+  lookup?: (hostname: string, options: any, cb: any) => void;
+}): RawFetcher {
+  const dispatcher = new Agent({ connect: { timeout: cfg.timeoutMs, ...(cfg.lookup ? { lookup: cfg.lookup } : {}) } });
   async function once(url: string, opts: RawFetchOptions): Promise<FetchResult> {
-    const res = await fetch(url, {
+    const res = await undiciFetch(url, {
+      dispatcher,
       method: 'GET',
       redirect: 'manual',
       headers: {

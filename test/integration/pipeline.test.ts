@@ -233,4 +233,33 @@ run('OIG pipeline (integration)', () => {
     expect(res.status).toBe(202);
     expect(enqueued).toEqual([feedSource]);
   });
+
+  it('S2 acceptance: 100% of documents carry provenance to evidence from the same source', async () => {
+    const { rows } = await admin.query(`
+      SELECT count(*)::int AS total,
+             count(*) FILTER (WHERE fe.id IS NULL OR le.id IS NULL
+                              OR fe.source_id <> d.source_id OR le.source_id <> d.source_id)::int AS broken
+        FROM documents d
+        LEFT JOIN evidence fe ON fe.id = d.first_evidence_id
+        LEFT JOIN evidence le ON le.id = d.last_evidence_id`);
+    expect(rows[0].total).toBeGreaterThan(0);
+    expect(rows[0].broken).toBe(0);
+  });
+
+  it('retention purges raw bodies past the window but keeps hash, URL and time', async () => {
+    const { withSystem } = db;
+    const { purgeExpiredRaw } = await import('../../src/core/store/evidence.js');
+    const old = await admin.query(
+      `INSERT INTO evidence (source_id, url, final_url, fetched_at, http_status, content_hash, byte_size, raw, adapter, adapter_version, policy_decision)
+       VALUES ($1, 'https://x/old', 'https://x/old', now() - interval '200 days', 200, 'abc123', 3, '\\x616263', 'rss', '1.0.0', '{"decision":"allow"}')
+       RETURNING id`, [feedSource]);
+    const purged = await withSystem(purgeExpiredRaw);
+    expect(purged).toBe(1);
+    const { rows } = await admin.query('SELECT raw, raw_purged_at, content_hash, url FROM evidence WHERE id = $1', [old.rows[0].id]);
+    expect(rows[0]).toMatchObject({ raw: null, content_hash: 'abc123', url: 'https://x/old' });
+    expect(rows[0].raw_purged_at).toBeInstanceOf(Date);
+    const recent = await admin.query('SELECT count(*)::int AS n FROM evidence WHERE source_id = $1 AND raw IS NOT NULL', [feedSource]);
+    expect(recent.rows[0].n).toBeGreaterThan(0);
+    expect(await withSystem(purgeExpiredRaw)).toBe(0);
+  });
 });
