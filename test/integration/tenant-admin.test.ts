@@ -122,4 +122,26 @@ run('tenant administration (integration)', () => {
     expect((await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: [sources[0]] })).status).toBe(400);
     expect((await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: [sources[0]], sector: 'x'.repeat(61) })).status).toBe(400);
   });
+
+  it('imports sources from CSV: dry run first, then create + attach; exports them back', async () => {
+    const csv = 'name,url,sector\nFeed 0 again,https://feed0.example/rss,\nNew A,https://new-a.example/rss,Bất động sản\nBad,ftp://x.example,\nNew A dup,https://new-a.example/rss,\nPage B,https://b.example/tuition,';
+    const dry = await A(request(app).post('/v1/admin/sources/import')).send({ text: csv, defaultSector: 'Giáo dục' });
+    expect(dry.status).toBe(200);
+    expect(dry.body.rows.map((r: any) => r.status)).toEqual(['exists', 'new', 'invalid', 'duplicate', 'new']);
+    expect(dry.body.rows[4].draft).toMatchObject({ kind: 'http', sector: 'Giáo dục' });
+    expect((await db.db().query("SELECT count(*)::int AS n FROM sources WHERE url LIKE 'https://new-a%'")).rows[0].n).toBe(0);
+
+    const go = await A(request(app).post('/v1/admin/sources/import')).send({
+      text: csv, defaultSector: 'Giáo dục', dryRun: false, rows: [0, 1, 4], attach: { tenantId: tenant.id, packId: 'education' } });
+    expect(go.body).toMatchObject({ created: 2, attached: 3 });
+    const again = await A(request(app).post('/v1/admin/sources/import')).send({ text: csv });
+    expect(again.body.counts).toMatchObject({ new: 0, exists: 3 });
+
+    const ex = await A(request(app).get('/v1/admin/sources/export'));
+    expect(ex.body.format).toBe('oig.sources/v1');
+    const round = await A(request(app).post('/v1/admin/sources/import')).send({ text: JSON.stringify(ex.body) });
+    expect(round.body.counts.new).toBe(0);
+    expect(round.body.counts.invalid).toBe(0);
+  });
 });
+

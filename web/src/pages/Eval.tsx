@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { api, type Session } from '../api';
+import { api, downloadFile, type Session } from '../api';
 import { ago, hostOf, when } from '../format';
 import { useApi } from '../hooks';
 import { go } from '../router';
@@ -184,11 +184,8 @@ export function EvalSet({ session, id }: { session: Session; id: string }) {
     } catch (e2) { say('error', (e2 as Error).message); }
   }
   async function exportSet() {
-    const res = await fetch(`/v1/admin/eval/sets/${id}/export`, { headers: { authorization: `Bearer ${session.secret}` } });
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a');
-    a.href = url; a.download = `oig-eval-${id.slice(0, 8)}.jsonl`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try { await downloadFile(session, `/v1/admin/eval/sets/${id}/export`, `oig-eval-${id.slice(0, 8)}.jsonl`); }
+    catch (e) { say('error', (e as Error).message); }
   }
   async function remove() {
     if (!confirm(`Xoá bộ “${data!.set.name}” cùng mọi nhãn và lần chạy? Không hoàn tác được. Có thể bấm Tải về trước để giữ bản sao.`)) return;

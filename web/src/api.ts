@@ -98,3 +98,13 @@ export interface Stats {
   daily: { day: string; n: number }[];
   sources: { n: number; last_fetched_at: string | null };
 }
+
+/** Download an authenticated endpoint as a file (a plain link cannot send the bearer token). */
+export async function downloadFile(session: Session, path: string, filename: string) {
+  const res = await fetch(path, { headers: { authorization: `Bearer ${session.secret}` } });
+  if (!res.ok) throw new ApiError(res.status, `Tải về thất bại (HTTP ${res.status})`);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

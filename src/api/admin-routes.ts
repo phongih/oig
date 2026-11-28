@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { db, withSystem, withTenant } from '../lib/db.js';
+import { db, withSystem, withTenant, type Tx } from '../lib/db.js';
 import { generateApiKey } from '../lib/hash.js';
 import { hostOf } from '../lib/url.js';
 import { getPack } from '../packs/index.js';
@@ -13,6 +13,7 @@ import { getTemplate, providerCredentialStatus, TEMPLATES } from '../core/engine
 import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
+import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT, toSourceDraft } from '../core/engine/source-file.js';
 
 /** Sector label: whitespace collapsed, empty means "none". */
 const sectorField = z
@@ -287,6 +288,18 @@ export function adminRouter(opts: AppOptions): Router {
     res.json({ revoked: rows });
   });
 
+  async function insertSource(tx: Tx, s: z.infer<typeof sourceBody>) {
+    const { rows } = await tx.query(
+      `INSERT INTO sources (kind, category, name, url, host, fetch_interval_minutes, min_interval_ms,
+          retention_days, terms_notes, terms_reviewed_at, config, respect_robots, sector)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11, $12)
+       RETURNING *`,
+      [s.kind, s.category, s.name, s.url, hostOf(s.url), s.fetchIntervalMinutes, s.minIntervalMs ?? null,
+       s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots, await canonicalSector(tx, s.sector)],
+    );
+    return rows[0];
+  }
+
   r.post('/sources', async (req, res) => {
     const b = sourceBody.safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
@@ -296,16 +309,9 @@ export function adminRouter(opts: AppOptions): Router {
     }
     try {
       const row = await withSystem(async (tx) => {
-        const { rows } = await tx.query(
-          `INSERT INTO sources (kind, category, name, url, host, fetch_interval_minutes, min_interval_ms,
-              retention_days, terms_notes, terms_reviewed_at, config, respect_robots, sector)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11, $12)
-           RETURNING *`,
-          [s.kind, s.category, s.name, s.url, hostOf(s.url), s.fetchIntervalMinutes, s.minIntervalMs ?? null,
-           s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots, await canonicalSector(tx, s.sector)],
-        );
-        await recordAudit(tx, { actor: 'admin', action: 'source.create', target: rows[0].id, detail: { url: s.url, kind: s.kind } });
-        return rows[0];
+        const created = await insertSource(tx, s);
+        await recordAudit(tx, { actor: 'admin', action: 'source.create', target: created.id, detail: { url: s.url, kind: s.kind } });
+        return created;
       });
       await sync();
       res.status(201).json(row);
@@ -313,6 +319,109 @@ export function adminRouter(opts: AppOptions): Router {
       if (e.code === '23505') return res.status(409).json({ error: 'source URL already registered' });
       throw e;
     }
+  });
+
+  /**
+   * Import many sources from CSV or JSON (oig.sources/v1). dryRun (default)
+   * only reports what would happen; each row passes the same validation as a
+   * hand-made source. Optionally attaches new and already-registered rows to a
+   * tenant + pack (the tenant-level pack config applies).
+   */
+  r.post('/sources/import', async (req, res) => {
+    const b = z.object({
+      text: z.string().max(250_000),
+      defaultSector: sectorField.optional(),
+      dryRun: z.boolean().default(true),
+      rows: z.array(z.number().int().min(0)).max(MAX_IMPORT_ROWS).optional(),
+      attach: z.object({ tenantId: z.uuid(), packId: z.string() }).optional(),
+    }).strict().safeParse(req.body);
+    if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
+    let parsed;
+    try { parsed = parseSourceFile(b.data.text); } catch (e) { return res.status(400).json({ error: (e as Error).message }); }
+
+    const kinds = registeredAdapterKinds();
+    const drafts = parsed.rows.map((raw) => toSourceDraft(raw, { sector: b.data.defaultSector ?? null }));
+    const urls = drafts.map((d) => (typeof d.url === 'string' ? d.url : '')).filter(Boolean);
+    const existing = new Map<string, { id: string; sector: string | null }>(
+      (await db().query('SELECT id, url, sector FROM sources WHERE url = ANY($1::text[])', [urls])).rows.map((x) => [x.url, { id: x.id, sector: x.sector }]));
+    const seen = new Set<string>();
+    type Row = { index: number; status: 'new' | 'exists' | 'duplicate' | 'invalid'; error?: string; draft: Record<string, unknown>; sourceId?: string; value?: z.infer<typeof sourceBody> };
+    const rows: Row[] = drafts.map((d, index) => {
+      const brief = { name: d.name, url: d.url, kind: d.kind, category: d.category ?? 'web', sector: d.sector ?? null };
+      if (d.__invalid) return { index, status: 'invalid', error: 'Dòng không phải một đối tượng', draft: {} };
+      const v = sourceBody.safeParse(d);
+      if (!v.success) {
+        const error = v.error.issues.map((i) => `${i.path.join('.') || 'dòng'}: ${i.message}`).join('; ');
+        return { index, status: 'invalid', error, draft: brief };
+      }
+      if (!kinds.includes(v.data.kind)) return { index, status: 'invalid', error: `Chưa có adapter cho loại '${v.data.kind}'`, draft: brief };
+      const full = { ...brief, kind: v.data.kind, category: v.data.category, name: v.data.name, sector: v.data.sector ?? null };
+      if (seen.has(v.data.url)) return { index, status: 'duplicate', error: 'Trùng địa chỉ với một dòng phía trên', draft: full };
+      seen.add(v.data.url);
+      const ex = existing.get(v.data.url);
+      // Import never edits a registered source: show what it actually has.
+      if (ex) return { index, status: 'exists', draft: { ...full, sector: ex.sector }, sourceId: ex.id };
+      return { index, status: 'new', draft: full, value: v.data };
+    });
+
+    let pack: ReturnType<typeof getPack>;
+    if (b.data.attach) {
+      pack = getPack(b.data.attach.packId);
+      if (!pack) return res.status(400).json({ error: `unknown pack '${b.data.attach.packId}'` });
+      const t = await withTenant(b.data.attach.tenantId, (tx) => tx.query('SELECT status FROM tenants'));
+      if (!t.rows[0]) return res.status(404).json({ error: 'tenant not found' });
+      if (t.rows[0].status !== 'active') return res.status(400).json({ error: 'Tenant đang ngừng hoạt động' });
+    }
+
+    const selected = b.data.rows ? new Set(b.data.rows) : null;
+    const chosen = rows.filter((x) => !selected || selected.has(x.index));
+    let created = 0, attached = 0;
+    if (!b.data.dryRun) {
+      try {
+        await withSystem(async (tx) => {
+          for (const x of chosen) {
+            if (x.status !== 'new') continue;
+            const row = await insertSource(tx, x.value!);
+            x.sourceId = row.id; x.status = 'exists'; x.draft.sector = row.sector; created++;
+            (x as Row & { created?: boolean }).created = true;
+          }
+          await recordAudit(tx, { actor: 'admin', action: 'source.import', detail: { format: parsed.format, rows: rows.length, created } });
+        });
+      } catch (e: any) {
+        if (e.code === '23505') return res.status(409).json({ error: 'Một địa chỉ vừa được đăng ký ở nơi khác; xem trước lại rồi nhập.' });
+        throw e;
+      }
+      if (b.data.attach && pack) {
+        const ids = chosen.filter((x) => x.sourceId).map((x) => x.sourceId!);
+        if (ids.length) {
+          attached = await withTenant(b.data.attach.tenantId, async (tx) => {
+            const r2 = await tx.query(
+              `INSERT INTO tenant_sources (tenant_id, source_id, pack_id) SELECT $1, unnest($2::uuid[]), $3
+               ON CONFLICT (tenant_id, source_id, pack_id) DO UPDATE SET enabled = true`,
+              [b.data.attach!.tenantId, ids, pack!.id]);
+            await recordAudit(tx, { tenantId: b.data.attach!.tenantId, actor: 'admin', action: 'subscription.bulk_add', target: pack!.id, detail: { count: ids.length, via: 'import' } });
+            return r2.rowCount ?? 0;
+          });
+        }
+      }
+      await sync();
+    }
+    res.json({
+      format: parsed.format, dryRun: b.data.dryRun, created, attached,
+      rows: rows.map(({ value: _v, ...x }) => x),
+      counts: { new: rows.filter((x) => x.status === 'new').length, exists: rows.filter((x) => x.status === 'exists').length,
+                invalid: rows.filter((x) => x.status === 'invalid' || x.status === 'duplicate').length },
+    });
+  });
+
+  /** Export sources (all, or ?ids=a,b) as oig.sources/v1. Credential-like config keys are removed. */
+  r.get('/sources/export', async (req, res) => {
+    const ids = typeof req.query.ids === 'string' && req.query.ids ? req.query.ids.split(',') : null;
+    if (ids && ids.some((i) => !z.uuid().safeParse(i).success)) return res.status(400).json({ error: 'invalid ids' });
+    const { rows } = await db().query(
+      `SELECT * FROM sources WHERE ($1::uuid[] IS NULL OR id = ANY($1)) ORDER BY sector NULLS LAST, name`, [ids]);
+    res.setHeader('content-disposition', `attachment; filename="oig-sources-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.json({ format: SOURCE_FILE_FORMAT, exportedAt: new Date().toISOString(), sources: rows.map(exportSourceRow) });
   });
 
   r.post('/tenants/:tenantId/subscriptions', async (req, res) => {

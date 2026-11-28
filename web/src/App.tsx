@@ -4,6 +4,7 @@ import { AdminAudit, AdminSources, AdminTenants } from './pages/Admin';
 import { EvalItem, EvalSet, EvalSets } from './pages/Eval';
 import { SourceDetail } from './pages/SourceDetail';
 import { SourceNew } from './pages/SourceNew';
+import { SourceImport } from './pages/SourceImport';
 import { TenantDetail } from './pages/TenantDetail';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
@@ -43,6 +44,7 @@ export function App() {
   if (session.mode === 'admin') {
     const src = match('/admin/sources/:id', route);
     if (path === '/admin/sources/new') page = <SourceNew session={session} />;
+    else if (path === '/admin/sources/import') page = <SourceImport session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
     else if (match('/admin/tenants/:id', route)) { const t = match('/admin/tenants/:id', route)!; page = <TenantDetail key={t.id} session={session} id={t.id!} />; }
     else if (match('/admin/eval/items/:id', route)) { const e = match('/admin/eval/items/:id', route)!; page = <EvalItem key={e.id} session={session} id={e.id!} />; }

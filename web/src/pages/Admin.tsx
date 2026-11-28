@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
-import { api, type Session } from '../api';
+import { api, downloadFile, type Session } from '../api';
 import { ago, hostOf, when } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice, PageHead, SectorOptions, Segmented } from '../ui';
@@ -80,6 +80,10 @@ export function AdminSources({ session }: { session: Session }) {
     setPicked(new Set()); reload();
   }
 
+  async function exportSources(ids?: string[]) {
+    try { await downloadFile(session, `/v1/admin/sources/export${ids ? `?ids=${ids.join(',')}` : ''}`, `oig-sources-${new Date().toISOString().slice(0, 10)}.json`); }
+    catch (e) { setMsg((e as Error).message); }
+  }
   async function collect(s: SourceRow) {
     setMsg(null);
     try {
@@ -98,6 +102,8 @@ export function AdminSources({ session }: { session: Session }) {
     <>
       <PageHead title="Nguồn">
         <button className="btn" onClick={reload}>Tải lại</button>
+        <button className="btn" onClick={() => exportSources()}>Xuất</button>
+        <a className="btn" href="#/admin/sources/import">Nhập từ file</a>
         <a className="btn btn-primary" href="#/admin/sources/new">Thêm nguồn</a>
       </PageHead>
       {msg && <Notice>{msg}</Notice>}
@@ -134,6 +140,7 @@ export function AdminSources({ session }: { session: Session }) {
           <span className="bulkbar-sep" aria-hidden="true" />
           <button className="btn btn-small" onClick={() => bulkEnable(false)}>Tạm dừng</button>
           <button className="btn btn-small" onClick={() => bulkEnable(true)}>Bật lại</button>
+          <button className="btn btn-small" onClick={() => exportSources([...picked])}>Xuất</button>
           <button className="btn btn-small btn-quiet" onClick={() => setPicked(new Set())}>Bỏ chọn</button>
         </div>
       )}

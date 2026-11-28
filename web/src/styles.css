@@ -392,3 +392,11 @@ tr.muted td { color: var(--graphite); }
 .two-col > .inline-form > * { flex-basis: auto; margin-top: 0; margin-bottom: 0; }
 .two-col > .inline-form .btn { justify-self: start; }
 .two-col .field input, .two-col .field textarea { width: 100%; box-sizing: border-box; }
+
+/* ── Source import ───────────────────────────────── */
+.import-input { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; max-width: 1100px; margin-bottom: 1rem; }
+.import-input textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.5; min-height: 14rem; }
+.import-side { display: grid; gap: 0.75rem; }
+.import-side .btn { justify-self: start; }
+.lede code, .import-input code { font-size: 0.88em; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.25em; }
+@media (max-width: 860px) { .import-input { grid-template-columns: 1fr; } }
