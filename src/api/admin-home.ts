@@ -64,6 +64,12 @@ export async function adminHome() {
   };
 
   const todo: Todo[] = [];
+  /** A 'todo' readiness check phrased as the missing step, not as the check's title. */
+  const TODO_TEXT: Record<string, string> = {
+    key: 'chưa có API key đang hoạt động',
+    sources: 'chưa gắn nguồn nào',
+    config: 'chưa khai báo đối tượng theo dõi',
+  };
   for (const f of failing.slice(0, 5)) {
     todo.push({ tone: f.subscribers ? 'bad' : 'warn', text: `Nguồn “${f.name}”: ${f.problem.toLowerCase()}${f.subscribers ? `, ${f.subscribers} tenant đang dùng` : ''}`, href: `#/admin/sources/${f.id}` });
   }
@@ -73,7 +79,7 @@ export async function adminHome() {
     if (t.ai.share !== null && t.ai.share >= 1) todo.push({ tone: 'bad', text: `${t.name}: đã hết ngân sách AI tháng này`, href: `#/admin/tenants/${t.id}` });
     else if (t.ai.share !== null && t.ai.share >= 0.8) todo.push({ tone: 'warn', text: `${t.name}: đã dùng ${Math.round(t.ai.share * 100)}% ngân sách AI`, href: `#/admin/tenants/${t.id}` });
     const blocking = t.open.filter((c) => c.status === 'todo' && c.id !== 'signals');
-    if (blocking.length) todo.push({ tone: 'warn', text: `${t.name}: ${blocking.map((c) => c.title.toLowerCase()).join(', ')} chưa xong`, href: `#/admin/tenants/${t.id}` });
+    if (blocking.length) todo.push({ tone: 'warn', text: `${t.name}: ${blocking.map((c) => TODO_TEXT[c.id] ?? c.title.toLowerCase()).join(', ')}`, href: `#/admin/tenants/${t.id}` });
   }
   for (const p of packs.drafts) todo.push({ tone: 'warn', text: `Pack “${p.name}” đang là bản nháp`, href: `#/admin/packs/${p.id}` });
 
