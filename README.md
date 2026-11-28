@@ -40,6 +40,8 @@ ssh -L 8088:127.0.0.1:8088 july@<ip-vm-ogc>
 # rồi mở http://localhost:8088
 ```
 
+**Public domain (`oig.eduos.vn`)**: chỉ console tenant và `/v1/*` được public. `/v1/admin/*` bị chặn ở hai lớp: Nginx của host trả 404, và Nginx của OIG từ chối mọi request mang header `X-OIG-Via` (header do proxy public luôn gắn vào). Quản trị vẫn chỉ đi qua IAP tunnel. Cấu hình mẫu: `deploy/public-proxy/oig.eduos.vn.conf`.
+
 Phát triển: `npm run dev:api` ở thư mục gốc, và `cd web && npm run dev` (Vite proxy `/v1` sang `:8080`).
 
 ## Luồng dữ liệu
