@@ -62,7 +62,7 @@ export async function executeRun(runId: string, provider: LlmProvider | null): P
     const { rows: [run] } = await db().query(
       `SELECT r.id, r.mode, s.id AS set_id, s.pack_id, s.config FROM eval_runs r JOIN eval_sets s ON s.id = r.set_id WHERE r.id = $1`, [runId]);
     if (!run) return;
-    const pack = getPack(run.pack_id);
+    const pack = getPack(run.pack_id, { includeDraft: true });
     if (!pack?.evaluation) throw new Error(`pack '${run.pack_id}' has no evaluation support`);
     if (run.mode === 'llm' && !provider) throw new Error('Chưa cấu hình nhà cung cấp AI (OIG_LLM_PROVIDER)');
     const llm = run.mode === 'llm' ? evalLlm(provider, usage) : rulesOnly;

@@ -21,7 +21,7 @@ export function saveSession(s: Session | null) {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public body: any = null) {
     super(message);
   }
 }
@@ -42,7 +42,7 @@ export async function api<T>(session: Session, path: string, init: { method?: st
   } catch {
     data = null;
   }
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? `HTTP ${res.status}`, data);
   return data as T;
 }
 

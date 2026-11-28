@@ -1,4 +1,5 @@
 import { getPack } from '../../packs/index.js';
+import { refreshDeclaredPacks } from '../../packs/declarative/store.js';
 import { db, withTenant } from '../../lib/db.js';
 import { logger } from '../../lib/logger.js';
 import { getDocument, getPreviousVersion } from '../store/documents.js';
@@ -27,7 +28,8 @@ export async function processDocument(documentId: string, opts: { llm?: LlmProvi
 
   const runs: ProcessOutcome['runs'] = [];
   for (const sub of subs.rows) {
-    const pack = getPack(sub.pack_id);
+    let pack = getPack(sub.pack_id);
+    if (!pack) { await refreshDeclaredPacks(); pack = getPack(sub.pack_id); } // e.g. activated since the last reload
     if (!pack) {
       runs.push({ tenantId: sub.tenant_id, packId: sub.pack_id, signals: 0, newSignals: 0, error: 'unknown pack' });
       continue;

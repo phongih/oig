@@ -103,6 +103,7 @@ async function viaLlm(ctx: PackContext, schools: School[], candidate: School, do
 export const educationPack: DomainPack = {
   id: 'education',
   version: '1.0.0',
+  name: 'Thị trường giáo dục',
   description: 'Thị trường giáo dục: học phí, tuyển sinh, học bổng, chương trình và các tiêu chí đánh giá trường của đối thủ.',
   configFields: [{
     name: 'schools', type: 'lines',

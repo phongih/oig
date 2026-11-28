@@ -74,7 +74,7 @@ function Analysis({ payload }: { payload: Record<string, unknown> }) {
       <h2 id="an-h">Nội dung</h2>
       <p className="analysis-summary">{String(payload.summary)}</p>
       <dl className="kv">
-        {topics.length > 0 && <><dt>Chủ đề</dt><dd>{topics.map((t) => TOPIC_LABEL[t] ?? t).join(', ')}</dd></>}
+        {topics.length > 0 && <><dt>Chủ đề</dt><dd>{topics.map((t) => (payload.topicLabels as Record<string, string> | undefined)?.[t] ?? TOPIC_LABEL[t] ?? t).join(', ')}</dd></>}
         {typeof payload.sentiment === 'string' && <><dt>Sắc thái</dt><dd className={payload.sentiment === 'negative' ? 'bad' : payload.sentiment === 'positive' ? 'ok' : ''}>{SENTIMENT_LABEL[payload.sentiment] ?? payload.sentiment}</dd></>}
         {typeof payload.contentKind === 'string' && payload.contentKind !== 'other' && <><dt>Loại nội dung</dt><dd>{KIND_LABEL[payload.contentKind] ?? payload.contentKind}</dd></>}
         <dt>Phân loại bằng</dt><dd>{payload.method === 'llm' ? 'AI' : 'Quy tắc từ khoá (AI chưa bật hoặc hết ngân sách)'}</dd>

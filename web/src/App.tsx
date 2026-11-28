@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from './api';
+import { rememberPackNames } from './format';
 import { loadSession, saveSession, type Session } from './api';
 import { AdminAudit, AdminSources, AdminTenants } from './pages/Admin';
 import { EvalItem, EvalSet, EvalSets } from './pages/Eval';
+import { PackDetail, PackImport, PackList } from './pages/Packs';
 import { SourceDetail } from './pages/SourceDetail';
 import { SourceNew } from './pages/SourceNew';
 import { SourceImport } from './pages/SourceImport';
@@ -25,6 +28,7 @@ const TENANT_NAV = [
 const ADMIN_NAV = [
   { href: '/admin/sources', label: 'Nguồn' },
   { href: '/admin/tenants', label: 'Tenant' },
+  { href: '/admin/packs', label: 'Pack' },
   { href: '/admin/eval', label: 'Đánh giá' },
   { href: '/admin/audit', label: 'Audit' },
 ];
@@ -32,6 +36,15 @@ const ADMIN_NAV = [
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
   const route = useRoute();
+  const [, setNamesLoaded] = useState(0);
+  // Imported packs have names the console cannot know in advance.
+  useEffect(() => {
+    if (!session) return;
+    const path = session.mode === 'admin' ? '/v1/admin/packs' : '/v1/packs';
+    api<{ data: { id: string; name?: string }[] }>(session, path)
+      .then((r) => { rememberPackNames(r.data); setNamesLoaded((n) => n + 1); })
+      .catch(() => undefined);
+  }, [session]);
 
   if (!session) {
     return <Login onLogin={(s) => { saveSession(s); setSession(s); go(s.mode === 'admin' ? '/admin/sources' : '/'); }} />;
@@ -47,6 +60,9 @@ export function App() {
     else if (path === '/admin/sources/import') page = <SourceImport session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
     else if (match('/admin/tenants/:id', route)) { const t = match('/admin/tenants/:id', route)!; page = <TenantDetail key={t.id} session={session} id={t.id!} />; }
+    else if (path === '/admin/packs/import') page = <PackImport session={session} />;
+    else if (match('/admin/packs/:id', route)) { const pk = match('/admin/packs/:id', route)!; page = <PackDetail key={pk.id} session={session} id={pk.id!} route={route} />; }
+    else if (path === '/admin/packs') page = <PackList session={session} />;
     else if (match('/admin/eval/items/:id', route)) { const e = match('/admin/eval/items/:id', route)!; page = <EvalItem key={e.id} session={session} id={e.id!} />; }
     else if (match('/admin/eval/:id', route)) { const e = match('/admin/eval/:id', route)!; page = <EvalSet key={e.id} session={session} id={e.id!} />; }
     else if (path === '/admin/eval') page = <EvalSets session={session} />;

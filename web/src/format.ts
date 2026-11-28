@@ -27,11 +27,15 @@ export const STATUS_LABEL: Record<string, string> = {
   expired: 'Hết hạn',
 };
 
+/** Pack display names. Built-in ones here; imported packs are added at login from the API (rememberPackNames). */
 export const PACK_LABEL: Record<string, string> = {
   referral: 'Referral',
   education: 'Thị trường giáo dục',
   'learning-market': 'Thị trường học tập',
 };
+export function rememberPackNames(list: { id: string; name?: string }[] | undefined) {
+  for (const p of list ?? []) if (p.name) PACK_LABEL[p.id] = p.name;
+}
 
 export function hostOf(url: string | null | undefined): string {
   if (!url) return '';

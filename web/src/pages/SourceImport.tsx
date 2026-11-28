@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, type Session } from '../api';
+import { PACK_LABEL } from '../format';
 import { useApi } from '../hooks';
 import { Notice, PageHead, SectorOptions } from '../ui';
 
@@ -10,7 +11,6 @@ interface Row {
 interface Result { format: 'csv' | 'json'; dryRun: boolean; created: number; attached: number; rows: Row[]; counts: { new: number; exists: number; invalid: number } }
 
 const STATUS: Record<Row['status'], string> = { new: 'Sẽ thêm', exists: 'Đã có', duplicate: 'Trùng trong file', invalid: 'Lỗi' };
-const PACK_NAME: Record<string, string> = { referral: 'Referral', education: 'Thị trường giáo dục' };
 
 const SAMPLE = `tên,url,ngành,chu kỳ
 VnExpress Giáo dục,https://vnexpress.net/rss/giao-duc.rss,Giáo dục,60
@@ -91,7 +91,7 @@ export function SourceImport({ session }: { session: Session }) {
           {attach.tenantId && (
             <label className="field"><span>Domain Pack</span>
               <select value={attach.packId} onChange={(e) => { setAttach({ ...attach, packId: e.target.value }); setPreview(null); }}>
-                {catalog?.packs.map((p) => <option key={p.id} value={p.id}>{PACK_NAME[p.id] ?? p.id}</option>)}
+                {catalog?.packs.map((p) => <option key={p.id} value={p.id}>{PACK_LABEL[p.id] ?? p.id}</option>)}
               </select></label>
           )}
           <button className="btn btn-primary" disabled={!text.trim() || busy} onClick={check}>Xem trước</button>

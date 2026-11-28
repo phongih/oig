@@ -68,7 +68,7 @@ export function Signals({ session, route }: { session: Session; route: string })
               <tr key={s.id} onClick={() => go(`/signals/${s.id}`)} className="clickable">
                 <td>
                   <a href={`#/signals/${s.id}`} className="row-title" onClick={(e) => e.stopPropagation()}>{s.label}</a>
-                  <span className="row-sub">{Array.isArray(s.payload.topics) ? `${(s.payload.topics as string[]).map((t) => TOPIC_LABEL[t] ?? t).join(', ')}, ` : ''}{PACK_LABEL[s.pack_id] ?? s.pack_id}{s.payload.sourceName ? `, ${String(s.payload.sourceName)}` : ''}{s.payload.documentUrl ? ` (${hostOf(String(s.payload.documentUrl))})` : ''}</span>
+                  <span className="row-sub">{Array.isArray(s.payload.topics) ? `${(s.payload.topics as string[]).map((t) => (s.payload.topicLabels as Record<string, string> | undefined)?.[t] ?? TOPIC_LABEL[t] ?? t).join(', ')}, ` : ''}{PACK_LABEL[s.pack_id] ?? s.pack_id}{s.payload.sourceName ? `, ${String(s.payload.sourceName)}` : ''}{s.payload.documentUrl ? ` (${hostOf(String(s.payload.documentUrl))})` : ''}</span>
                 </td>
                 <td data-label="Trạng thái"><Status value={s.status} /></td>
                 <td data-label="Đăng" className="nowrap" title={s.event_at ?? ''}>{ago(s.event_at)}</td>

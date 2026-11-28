@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { api, downloadFile, type Session } from '../api';
-import { ago, hostOf, when } from '../format';
+import { ago, hostOf, when, PACK_LABEL } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice, PageHead, SectorOptions, Segmented } from '../ui';
 
@@ -70,7 +70,7 @@ export function AdminSources({ session }: { session: Session }) {
     try {
       const r = await api<{ changed: number }>(session, `/v1/admin/tenants/${target.tenantId}/subscriptions/bulk`, { method: 'POST', body: { action: 'add', sourceIds: [...picked], packId: target.packId } });
       const tn = tenants?.data.find((t) => t.id === target.tenantId)?.name;
-      setMsg(`Đã gắn ${r.changed} nguồn cho ${tn} (${PACK_NAME[target.packId] ?? target.packId}). Cấu hình Pack lấy từ trang của tenant.`);
+      setMsg(`Đã gắn ${r.changed} nguồn cho ${tn} (${PACK_LABEL[target.packId] ?? target.packId}). Cấu hình Pack lấy từ trang của tenant.`);
       setPicked(new Set()); reload();
     } catch (e) { setMsg((e as Error).message); }
   }
@@ -129,7 +129,7 @@ export function AdminSources({ session }: { session: Session }) {
             {tenants?.data.filter((t) => t.status !== 'suspended').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <select aria-label="Domain Pack" value={target.packId} onChange={(e) => setTarget({ ...target, packId: e.target.value })}>
-            {catalog?.packs.map((p) => <option key={p.id} value={p.id}>{PACK_NAME[p.id] ?? p.id}</option>)}
+            {catalog?.packs.map((p) => <option key={p.id} value={p.id}>{PACK_LABEL[p.id] ?? p.id}</option>)}
           </select>
           <button className="btn btn-small btn-primary" disabled={!target.tenantId} onClick={bulkAssign}>Gắn</button>
           <span className="bulkbar-sep" aria-hidden="true" />
@@ -187,7 +187,6 @@ export function AdminSources({ session }: { session: Session }) {
 
 // ── Tenants ─────────────────────────────────────────────────
 
-const PACK_NAME: Record<string, string> = { referral: 'Referral', education: 'Thị trường giáo dục', 'learning-market': 'Thị trường học tập' };
 
 interface TenantRow { id: string; slug: string; name: string; status: string; created_at: string; llm_monthly_token_budget: number; active_keys: string; subscriptions: string; signals: string }
 

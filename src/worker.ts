@@ -9,6 +9,7 @@ import { purgeExpiredRaw } from './core/store/evidence.js';
 import { expireSignals } from './core/pipeline/maintenance.js';
 import { providerFromEnv } from './core/llm/registry.js';
 import { config } from './lib/config.js';
+import { loadDeclaredPacks, refreshDeclaredPacks } from './packs/declarative/store.js';
 import {
   closeQueues, getQueues, QUEUE_COLLECT, QUEUE_MAINTENANCE, QUEUE_PROCESS, redisConnection, scheduleIdFor,
   type CollectJob, type ProcessJob,
@@ -18,6 +19,9 @@ const connection = redisConnection();
 const rt = createRuntime(createRedisRateLimiter(connection));
 const queues = getQueues(connection);
 const llm = providerFromEnv(config());
+// Declarative packs live in the database: load now, then pick up imports/activations every minute.
+logger.info({ packs: await loadDeclaredPacks() }, 'declarative packs loaded');
+const packReload = setInterval(() => void refreshDeclaredPacks(0), 60_000);
 
 /** Make the BullMQ schedulers match the set of enabled, subscribed sources. */
 export async function syncSchedules(): Promise<{ active: number; removed: number }> {
@@ -91,6 +95,7 @@ logger.info(await syncSchedules(), 'OIG worker started');
 
 async function shutdown(signal: string) {
   logger.info({ signal }, 'worker shutting down');
+  clearInterval(packReload);
   await Promise.all([collectWorker.close(), processWorker.close(), maintenanceWorker.close()]);
   await closeQueues();
   await connection.quit();

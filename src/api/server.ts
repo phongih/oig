@@ -6,6 +6,7 @@ import { createRedisRateLimiter } from '../core/governance/rate-limiter.js';
 import { createRuntime } from '../core/runtime.js';
 import { createApp } from './app.js';
 import { failInterruptedRuns } from './eval-routes.js';
+import { loadDeclaredPacks } from '../packs/declarative/store.js';
 import { providerFromEnv } from '../core/llm/registry.js';
 
 const cfg = config();
@@ -20,6 +21,7 @@ const app = createApp({
     try { return providerFromEnv(cfg); } catch (e) { logger.warn({ err: (e as Error).message }, 'evaluation runs without AI'); return null; }
   })(),
 });
+void loadDeclaredPacks().catch((e) => logger.warn({ err: e }, 'could not load declarative packs'));
 void failInterruptedRuns().catch((e) => logger.warn({ err: e }, 'could not reset interrupted evaluation runs'));
 const server = app.listen(cfg.PORT, () => logger.info({ port: cfg.PORT }, 'OIG API listening'));
 

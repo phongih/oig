@@ -400,3 +400,20 @@ tr.muted td { color: var(--graphite); }
 .import-side .btn { justify-self: start; }
 .lede code, .import-input code { font-size: 0.88em; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.25em; }
 @media (max-width: 860px) { .import-input { grid-template-columns: 1fr; } }
+
+/* ── Domain Packs ────────────────────────────────── */
+.check-line { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.92rem; cursor: pointer; }
+.check-line input { accent-color: var(--ink); }
+.issues { max-width: 880px; padding-left: 1.1rem; color: var(--rejected); }
+.issues code { color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.25em; font-size: 0.86em; }
+.pack-preview, .warnings { max-width: 880px; }
+.pack-preview h2 .muted { font-weight: 400; font-size: 0.9rem; }
+.warnings { border-left: 3px solid var(--unverified, #a06a00); padding: 0.25rem 0 0.25rem 0.9rem; margin: 1rem 0; }
+.warnings h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.warnings ul { margin: 0; padding-left: 1.1rem; }
+.plain-list { list-style: none; padding: 0; margin: 0.4rem 0 1rem; max-width: 880px; }
+.plain-list li { padding: 0.35rem 0; border-bottom: 1px solid var(--rule); }
+.plain-list .row-sub { display: block; }
+.keywords { font-size: 0.88rem; color: var(--graphite); max-width: 60ch; }
+.pre-wrap { white-space: pre-wrap; }
+.plain-list li { display: block; }

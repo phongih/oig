@@ -49,7 +49,7 @@ export function tenantRouter(): Router {
   });
 
   r.get('/packs', (_req, res) => {
-    res.json({ data: listPacks().map((p) => ({ id: p.id, version: p.version, description: p.description })) });
+    res.json({ data: listPacks().map((p) => ({ id: p.id, name: p.name ?? p.id, version: p.version, description: p.description })) });
   });
 
   r.get('/sources', async (req, res) => {

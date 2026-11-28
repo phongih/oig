@@ -1,0 +1,51 @@
+{
+  "format": "oig.pack/v1",
+  "id": "real-estate",
+  "version": "1.0.0",
+  "name": "Thị trường bất động sản",
+  "description": "Giá, nguồn cung, pháp lý, hạ tầng, tín dụng và chính sách của thị trường nhà ở; theo dõi dự án và chủ đầu tư.",
+  "sector": "Bất động sản",
+  "entityLabel": "Dự án / Chủ đầu tư",
+  "entities": [
+    { "name": "Vinhomes", "domains": ["vinhomes.vn"], "aliases": ["Vinhomes Grand Park", "Vinhomes Central Park"] },
+    { "name": "Novaland", "domains": ["novaland.com.vn"], "aliases": ["Nova Group", "Aqua City"] },
+    { "name": "Masterise Homes", "domains": ["masterisehomes.com"], "aliases": ["Masterise", "Masteri"] },
+    { "name": "Khang Điền", "aliases": ["Tập đoàn Khang Điền"] },
+    { "name": "Nam Long", "aliases": ["Tập đoàn Nam Long", "Mizuki Park"] },
+    { "name": "Đất Xanh", "aliases": ["Tập đoàn Đất Xanh"] }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": ["thị trường bất động sản", "thị trường BĐS", "thị trường căn hộ", "thị trường nhà ở", "giá nhà", "giá căn hộ"],
+    "topics": ["price", "supply", "credit", "policy", "transactions"]
+  },
+  "topics": [
+    { "id": "price", "label": "Giá bán / Giá thuê", "keywords": ["giá bán", "giá chào bán", "giá thuê", "triệu đồng/m2", "triệu/m2", "tăng giá", "giảm giá", "mặt bằng giá", "chiết khấu"] },
+    { "id": "supply", "label": "Nguồn cung / Mở bán", "keywords": ["mở bán", "nguồn cung", "ra mắt dự án", "giới thiệu dự án", "giỏ hàng", "đợt mở bán", "khởi công", "ra hàng"] },
+    { "id": "legal", "label": "Pháp lý dự án", "keywords": ["pháp lý", "sổ hồng", "giấy chứng nhận quyền sử dụng", "giấy phép xây dựng", "chủ trương đầu tư", "vướng mắc pháp lý", "thanh tra", "sai phạm"] },
+    { "id": "infrastructure", "label": "Hạ tầng", "keywords": ["hạ tầng", "metro", "cao tốc", "vành đai", "đường vành đai 3", "cầu", "sân bay Long Thành", "quy hoạch"], "hint": "Hạ tầng giao thông, quy hoạch vùng ảnh hưởng đến dự án" },
+    { "id": "credit", "label": "Tín dụng / Lãi suất", "keywords": ["lãi suất", "vay mua nhà", "cho vay", "tín dụng bất động sản", "gói tín dụng", "ân hạn nợ gốc", "trái phiếu"] },
+    { "id": "policy", "label": "Chính sách / Luật", "keywords": ["luật đất đai", "luật nhà ở", "luật kinh doanh bất động sản", "bảng giá đất", "nghị định", "thông tư", "thuế bất động sản", "tiền sử dụng đất"] },
+    { "id": "delivery", "label": "Tiến độ / Bàn giao", "keywords": ["bàn giao", "tiến độ", "chậm bàn giao", "cất nóc", "hoàn thiện", "nghiệm thu"] },
+    { "id": "transactions", "label": "Giao dịch / Thanh khoản", "keywords": ["giao dịch", "thanh khoản", "tỷ lệ hấp thụ", "lượng giao dịch", "sức mua", "tồn kho"] },
+    { "id": "rental", "label": "Cho thuê", "keywords": ["cho thuê", "tỷ suất cho thuê", "lợi suất cho thuê", "công suất thuê", "văn phòng cho thuê"] }
+  ],
+  "relevance": {
+    "requireAny": ["bất động sản", "BĐS", "nhà đất", "căn hộ", "chung cư", "dự án nhà ở", "đất nền", "nhà phố", "biệt thự", "chủ đầu tư", "khu đô thị", "real estate", "property"],
+    "exclude": ["cần bán gấp", "chính chủ cần bán", "bán gấp", "ký gửi"]
+  },
+  "sentiment": {
+    "positive": ["khởi sắc", "phục hồi", "tăng trưởng", "hấp thụ tốt", "tích cực", "thuận lợi"],
+    "negative": ["trầm lắng", "đóng băng", "sai phạm", "chậm bàn giao", "vướng mắc", "khủng hoảng", "nợ xấu", "khó khăn"]
+  },
+  "privacy": { "skipIfContactInfo": true },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích tin tức thị trường bất động sản nhà ở tại Việt Nam cho bộ phận chiến lược của một doanh nghiệp. Tập trung vào thông tin có thể kiểm chứng: giá, nguồn cung, tiến độ, pháp lý, chính sách, tín dụng. Bỏ qua tin rao bán của cá nhân và quảng cáo môi giới (relevant=false).",
+    "importance": "3: thay đổi chính sách hay luật, sai phạm hoặc vướng mắc pháp lý của dự án, biến động giá hay lãi suất lớn; 2: mở bán, bàn giao, số liệu thị trường định kỳ; 1: tin chung, bình luận."
+  },
+  "expireUnverifiedAfterHours": 2160,
+  "sources": [
+    { "name": "VnExpress Bất động sản", "url": "https://vnexpress.net/rss/bat-dong-san.rss", "kind": "rss", "fetchIntervalMinutes": 60, "termsNotes": "RSS công khai của VnExpress" }
+  ]
+}

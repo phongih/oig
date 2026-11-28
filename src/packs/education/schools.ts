@@ -4,7 +4,7 @@ export interface School { id: string; name: string; domains: string[]; aliases: 
 
 export const MARKET: School = { id: 'market', name: 'Thị trường chung', domains: [], aliases: [] };
 
-const slug = (s: string) => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'school';
+export const slug = (s: string) => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'school';
 
 /** Config lines: "Tên | domain1, domain2 | tên gọi khác 1, tên gọi khác 2". */
 export function parseSchools(lines: unknown): School[] {

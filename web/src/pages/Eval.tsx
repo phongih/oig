@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, downloadFile, type Session } from '../api';
-import { ago, hostOf, when } from '../format';
+import { ago, hostOf, when, PACK_LABEL } from '../format';
 import { useApi } from '../hooks';
 import { go } from '../router';
 import { Loading, Notice, PageHead, SectorOptions } from '../ui';
@@ -29,7 +29,6 @@ interface SetDetail {
 }
 interface SetRow { id: string; pack_id: string; name: string; sector: string | null; items: number; labelled: number; last_mode: string | null; last_metrics: Metrics | null; last_run_at: string | null }
 
-const PACK_NAME: Record<string, string> = { education: 'Thị trường giáo dục' };
 const pct = (v: number | null | undefined) => (v == null ? '–' : `${Math.round(v * 100)}%`);
 const MODE = { rules: 'Quy tắc', llm: 'Có AI' } as const;
 const TARGET = 100;
@@ -82,7 +81,7 @@ export function EvalSets({ session }: { session: Session }) {
           <tbody>
             {data.data.map((s) => (
               <tr key={s.id}>
-                <td><a className="row-title" href={`#/admin/eval/${s.id}`}>{s.name}</a><span className="row-sub">{PACK_NAME[s.pack_id] ?? s.pack_id}{s.sector ? `, ngành ${s.sector}` : ''}</span></td>
+                <td><a className="row-title" href={`#/admin/eval/${s.id}`}>{s.name}</a><span className="row-sub">{PACK_LABEL[s.pack_id] ?? s.pack_id}{s.sector ? `, ngành ${s.sector}` : ''}</span></td>
                 <td data-label="Đã gán nhãn"><Progress done={s.labelled} total={s.items} /></td>
                 <td data-label="Liên quan" className="num">{pct(s.last_metrics?.relevance.f1)}</td>
                 <td data-label="Đúng đối tượng" className="num">{pct(s.last_metrics?.entity.accuracy)}</td>
@@ -99,7 +98,7 @@ export function EvalSets({ session }: { session: Session }) {
         <label className="field"><span>Tên</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ví dụ: Giáo dục, tháng 11/2026" /></label>
         <label className="field"><span>Domain Pack</span>
           <select value={form.packId} onChange={(e) => setForm({ ...form, packId: e.target.value })}>
-            {packs?.data.map((p) => <option key={p.id} value={p.id}>{PACK_NAME[p.id] ?? p.id}</option>)}
+            {packs?.data.map((p) => <option key={p.id} value={p.id}>{PACK_LABEL[p.id] ?? p.id}</option>)}
           </select></label>
         <label className="field"><span>Ngành (để lấy mẫu)</span><input list="eval-sectors" value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="Ví dụ: Giáo dục" />
           <SectorOptions id="eval-sectors" sectors={(catalog?.sectors ?? []).map((x) => x.name)} /></label>
@@ -211,7 +210,7 @@ export function EvalSet({ session, id }: { session: Session; id: string }) {
       <header className="detail-head">
         <h1 className="detail-title">{set.name}</h1>
         <div className="detail-meta">
-          <span>{PACK_NAME[set.pack_id] ?? set.pack_id} {data.packVersion}</span>
+          <span>{PACK_LABEL[set.pack_id] ?? set.pack_id} {data.packVersion}</span>
           {set.sector && <span>Ngành {set.sector}</span>}
           <span>{data.schema ? `${data.schema.entities.length - 1} đối tượng theo dõi` : ''}</span>
         </div>

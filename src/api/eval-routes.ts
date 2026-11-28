@@ -29,10 +29,10 @@ const uuid = (v: unknown) => z.uuid().safeParse(v);
 
 export function evalRouter(opts: AppOptions): Router {
   const r = Router();
-  const evalPacks = () => listPacks().filter((p) => p.evaluation);
+  const evalPacks = () => listPacks({ includeDraft: true }).filter((p) => p.evaluation);
 
   r.get('/packs', (_req, res) => {
-    res.json({ data: evalPacks().map((p) => ({ id: p.id, version: p.version, description: p.description })) });
+    res.json({ data: evalPacks().map((p) => ({ id: p.id, name: p.name ?? p.id, version: p.version, description: p.description })) });
   });
 
   r.get('/sets', async (_req, res) => {
@@ -57,7 +57,7 @@ export function evalRouter(opts: AppOptions): Router {
       fromTenantId: z.uuid().optional(),
     }).strict().safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
-    const pack = getPack(b.data.packId);
+    const pack = getPack(b.data.packId, { includeDraft: true });
     if (!pack?.evaluation) return res.status(400).json({ error: `Pack '${b.data.packId}' chưa hỗ trợ đánh giá` });
     let config: Record<string, unknown> = {};
     if (b.data.fromTenantId) {
@@ -77,7 +77,7 @@ export function evalRouter(opts: AppOptions): Router {
     if (!id.success) return res.status(404).json({ error: 'not found' });
     const { rows: [set] } = await db().query('SELECT * FROM eval_sets WHERE id = $1', [id.data]);
     if (!set) return res.status(404).json({ error: 'not found' });
-    const pack = getPack(set.pack_id);
+    const pack = getPack(set.pack_id, { includeDraft: true });
     const [items, runs] = await Promise.all([
       db().query(
         `SELECT id, origin, source_name, source_kind, url, title, published_at, label, labeled_at, created_at,
@@ -109,7 +109,7 @@ export function evalRouter(opts: AppOptions): Router {
     if (!cur) return res.status(404).json({ error: 'not found' });
     let config = b.data.config;
     if (config) {
-      const pack = getPack(cur.pack_id);
+      const pack = getPack(cur.pack_id, { includeDraft: true });
       try { config = pack?.validateConfig ? pack.validateConfig(config) : config; }
       catch (e) { return res.status(400).json({ error: (e as Error).message }); }
     }
@@ -242,7 +242,7 @@ export function evalRouter(opts: AppOptions): Router {
     if (b.data.mode === 'llm' && !opts.evalLlm) return res.status(400).json({ error: 'Chưa cấu hình nhà cung cấp AI (OIG_LLM_PROVIDER)' });
     const busy = await db().query(`SELECT 1 FROM eval_runs WHERE set_id = $1 AND status = 'running'`, [id.data]);
     if (busy.rowCount) return res.status(409).json({ error: 'Bộ này đang có một lần chạy chưa xong' });
-    const pack = getPack(set.pack_id)!;
+    const pack = getPack(set.pack_id, { includeDraft: true })!;
     const { rows: [run] } = await db().query(
       `INSERT INTO eval_runs (set_id, mode, pack_version, note) VALUES ($1,$2,$3,$4) RETURNING id, status`,
       [id.data, b.data.mode, pack.version, b.data.note || null]);

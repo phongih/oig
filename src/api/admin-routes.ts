@@ -13,48 +13,14 @@ import { getTemplate, providerCredentialStatus, TEMPLATES } from '../core/engine
 import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
-import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT, toSourceDraft } from '../core/engine/source-file.js';
-
-/** Sector label: whitespace collapsed, empty means "none". */
-const sectorField = z
-  .string()
-  .transform((v) => v.replace(/\s+/g, ' ').trim())
-  .pipe(z.string().max(60))
-  .transform((v) => (v === '' ? null : v))
-  .nullable();
-
-/** Reuse an existing spelling ("giáo dục" → "Giáo dục") so one sector never splits into two groups. */
-async function canonicalSector(tx: { query: (q: string, p?: unknown[]) => Promise<{ rows: any[] }> }, v: string | null | undefined) {
-  if (v == null) return v ?? null;
-  const { rows } = await tx.query(
-    'SELECT sector FROM sources WHERE lower(sector) = lower($1) GROUP BY sector ORDER BY count(*) DESC LIMIT 1', [v]);
-  return rows[0]?.sector ?? v;
-}
+import { packRouter } from './pack-routes.js';
+import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
+import { canonicalSector, commitSourceImport, insertSource, planSourceImport, publicRow, sectorField, sourceBody } from './source-schema.js';
 
 const tenantBody = z.object({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/),
   name: z.string().min(1).max(200),
 });
-
-const sourceBody = z
-  .object({
-    kind: z.enum(['rss', 'http', 'api', 'browser']),
-    category: z.enum(['web', 'developer', 'community', 'authorized']).default('web'),
-    name: z.string().min(1).max(200),
-    url: z.url({ protocol: /^https?$/ }),
-    sector: sectorField.optional(),
-    fetchIntervalMinutes: z.number().int().min(5).default(60),
-    minIntervalMs: z.number().int().min(1000).optional(),
-    retentionDays: z.number().int().min(1).default(90),
-    termsNotes: z.string().max(2000).optional(),
-    /** Only 'authorized' sources (official APIs used under their terms) may skip robots.txt. */
-    respectRobots: z.boolean().default(true),
-    config: z.record(z.string(), z.unknown()).default({}),
-  })
-  .strict()
-  .refine((s) => s.respectRobots || s.category === 'authorized', { message: 'respectRobots=false requires category authorized' })
-  .refine((s) => s.category !== 'authorized' || !!s.termsNotes, { message: 'authorized sources require termsNotes (which terms/licence permits this access)' })
-  .refine((s) => s.kind !== 'api' || typeof s.config.provider === 'string', { message: 'api sources require config.provider' });
 
 const subscriptionBody = z.object({
   sourceId: z.uuid(),
@@ -288,18 +254,6 @@ export function adminRouter(opts: AppOptions): Router {
     res.json({ revoked: rows });
   });
 
-  async function insertSource(tx: Tx, s: z.infer<typeof sourceBody>) {
-    const { rows } = await tx.query(
-      `INSERT INTO sources (kind, category, name, url, host, fetch_interval_minutes, min_interval_ms,
-          retention_days, terms_notes, terms_reviewed_at, config, respect_robots, sector)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11, $12)
-       RETURNING *`,
-      [s.kind, s.category, s.name, s.url, hostOf(s.url), s.fetchIntervalMinutes, s.minIntervalMs ?? null,
-       s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots, await canonicalSector(tx, s.sector)],
-    );
-    return rows[0];
-  }
-
   r.post('/sources', async (req, res) => {
     const b = sourceBody.safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
@@ -339,30 +293,7 @@ export function adminRouter(opts: AppOptions): Router {
     let parsed;
     try { parsed = parseSourceFile(b.data.text); } catch (e) { return res.status(400).json({ error: (e as Error).message }); }
 
-    const kinds = registeredAdapterKinds();
-    const drafts = parsed.rows.map((raw) => toSourceDraft(raw, { sector: b.data.defaultSector ?? null }));
-    const urls = drafts.map((d) => (typeof d.url === 'string' ? d.url : '')).filter(Boolean);
-    const existing = new Map<string, { id: string; sector: string | null }>(
-      (await db().query('SELECT id, url, sector FROM sources WHERE url = ANY($1::text[])', [urls])).rows.map((x) => [x.url, { id: x.id, sector: x.sector }]));
-    const seen = new Set<string>();
-    type Row = { index: number; status: 'new' | 'exists' | 'duplicate' | 'invalid'; error?: string; draft: Record<string, unknown>; sourceId?: string; value?: z.infer<typeof sourceBody> };
-    const rows: Row[] = drafts.map((d, index) => {
-      const brief = { name: d.name, url: d.url, kind: d.kind, category: d.category ?? 'web', sector: d.sector ?? null };
-      if (d.__invalid) return { index, status: 'invalid', error: 'Dòng không phải một đối tượng', draft: {} };
-      const v = sourceBody.safeParse(d);
-      if (!v.success) {
-        const error = v.error.issues.map((i) => `${i.path.join('.') || 'dòng'}: ${i.message}`).join('; ');
-        return { index, status: 'invalid', error, draft: brief };
-      }
-      if (!kinds.includes(v.data.kind)) return { index, status: 'invalid', error: `Chưa có adapter cho loại '${v.data.kind}'`, draft: brief };
-      const full = { ...brief, kind: v.data.kind, category: v.data.category, name: v.data.name, sector: v.data.sector ?? null };
-      if (seen.has(v.data.url)) return { index, status: 'duplicate', error: 'Trùng địa chỉ với một dòng phía trên', draft: full };
-      seen.add(v.data.url);
-      const ex = existing.get(v.data.url);
-      // Import never edits a registered source: show what it actually has.
-      if (ex) return { index, status: 'exists', draft: { ...full, sector: ex.sector }, sourceId: ex.id };
-      return { index, status: 'new', draft: full, value: v.data };
-    });
+    const rows = await planSourceImport(parsed.rows, { sector: b.data.defaultSector ?? null });
 
     let pack: ReturnType<typeof getPack>;
     if (b.data.attach) {
@@ -379,12 +310,7 @@ export function adminRouter(opts: AppOptions): Router {
     if (!b.data.dryRun) {
       try {
         await withSystem(async (tx) => {
-          for (const x of chosen) {
-            if (x.status !== 'new') continue;
-            const row = await insertSource(tx, x.value!);
-            x.sourceId = row.id; x.status = 'exists'; x.draft.sector = row.sector; created++;
-            (x as Row & { created?: boolean }).created = true;
-          }
+          created = await commitSourceImport(tx, chosen);
           await recordAudit(tx, { actor: 'admin', action: 'source.import', detail: { format: parsed.format, rows: rows.length, created } });
         });
       } catch (e: any) {
@@ -408,7 +334,7 @@ export function adminRouter(opts: AppOptions): Router {
     }
     res.json({
       format: parsed.format, dryRun: b.data.dryRun, created, attached,
-      rows: rows.map(({ value: _v, ...x }) => x),
+      rows: rows.map(publicRow),
       counts: { new: rows.filter((x) => x.status === 'new').length, exists: rows.filter((x) => x.status === 'exists').length,
                 invalid: rows.filter((x) => x.status === 'invalid' || x.status === 'duplicate').length },
     });
@@ -540,7 +466,7 @@ export function adminRouter(opts: AppOptions): Router {
       sectors: sectors.rows,
       templates: TEMPLATES.map(({ build: _b, ...t }) => t),
       providers: providerCredentialStatus(),
-      packs: listPacks().map((p) => ({ id: p.id, version: p.version, description: p.description, configFields: p.configFields ?? [] })),
+      packs: listPacks().map((p) => ({ id: p.id, name: p.name ?? p.id, version: p.version, description: p.description, configFields: p.configFields ?? [] })),
     });
   });
 
@@ -591,6 +517,7 @@ export function adminRouter(opts: AppOptions): Router {
   });
 
   r.use('/eval', evalRouter(opts));
+  r.use('/packs', packRouter(opts));
 
   return r;
 }

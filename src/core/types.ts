@@ -134,7 +134,11 @@ export interface PackEvaluation {
 export interface DomainPack {
   id: string;
   version: string;
+  /** Display name; falls back to id. */
+  name?: string;
   description: string;
+  /** Built from an imported oig.pack/v1 manifest rather than code. */
+  declarative?: boolean;
   /** Describes pack_config for the console form. 'lines' = one value per line (string[]). */
   configFields?: { name: string; label: string; type: 'lines' | 'text' | 'number'; help?: string }[];
   /** Validate tenant-supplied pack_config; throw on invalid. */
