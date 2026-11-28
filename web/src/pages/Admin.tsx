@@ -117,10 +117,15 @@ export function AdminTenants({ session }: { session: Session }) {
     catch (e2) { alert((e2 as Error).message); }
   }
   async function budget(t: TenantRow) {
-    const v = prompt(`Ngân sách token AI mỗi tháng cho ${t.name} (0 = tắt):`, String(t.llm_monthly_token_budget));
+    const v = prompt(
+      `Ngân sách token AI mỗi tháng cho ${t.name}.\nVí dụ: 2000000 (2 triệu token, khoảng vài trăm tài liệu). Nhập 0 để tắt AI.`,
+      String(t.llm_monthly_token_budget),
+    );
     if (v === null) return;
     const monthlyTokens = Number(v.replace(/\D/g, ''));
     if (!Number.isFinite(monthlyTokens)) return;
+    if (monthlyTokens > 0 && monthlyTokens < 10_000 &&
+        !confirm(`${monthlyTokens.toLocaleString('vi-VN')} token chỉ đủ cho dưới 5 tài liệu (mỗi tài liệu khoảng 2.000–3.000 token). Vẫn đặt mức này?`)) return;
     await api(session, `/v1/admin/tenants/${t.id}/llm-budget`, { method: 'PUT', body: { monthlyTokens } });
     reload();
   }
