@@ -4,7 +4,7 @@ Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn b�
 
 Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
 
-> Trạng thái: **S0 hoàn tất (chờ ADR Accepted) · S1 đã có code, đang chờ nghiệm thu với nguồn thật.** Chưa dùng cho production.
+> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đang làm.** Chưa dùng cho production.
 
 ## Luồng dữ liệu
 
