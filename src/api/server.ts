@@ -18,6 +18,7 @@ const app = createApp({
   // Same Redis-backed per-host politeness as the worker, so dry runs never out-pace collection.
   runtime: createRuntime(createRedisRateLimiter(redis)),
   syncSchedules: async () => { await getQueues(redis).maintenance.add('sync-schedules', {}); },
+  requestDiscovery: async (trigger) => { await getQueues(redis).maintenance.add('discover-sources', { trigger }, { jobId: `discover-${Math.floor(Date.now() / 60_000)}` }); },
   googleAuth: googleAuthFromEnv(process.env),
   evalLlm: (() => {
     try { return providerFromEnv(cfg); } catch (e) { logger.warn({ err: (e as Error).message }, 'evaluation runs without AI'); return null; }

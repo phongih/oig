@@ -86,6 +86,13 @@ Quản trị chỉ thấy số đếm của tenant, không thấy nội dung sig
 - **Xuất file:** JSON `oig.sources/v1`, nhập lại được ở nơi khác. Các khoá cấu hình có dạng bí mật bị loại bỏ.
 - **Trang chi tiết nguồn:** sửa tên, ngành, chu kỳ, khoảng cách giữa các request, thời hạn giữ nội dung gốc, ghi chú điều khoản, selector; gắn hoặc gỡ tenant; xem lịch sử thu thập, quyết định policy, tài liệu mới nhất. URL, loại và nhóm nguồn không sửa được (để chuỗi bằng chứng không bị lẫn).
 
+**Nguồn gợi ý** — OIG tự tìm nguồn mới mỗi tuần (thứ Hai, 02:41) hoặc khi bấm *Tìm ngay*, từ ba chỗ:
+1. Nguồn có trong danh sách `sources` của các Pack (đang bật hoặc nháp) mà chưa được thêm.
+2. Trang được nhiều nguồn đang theo dõi dẫn link tới trong 30 ngày gần nhất (ưu tiên trang được nhiều nguồn *khác nhau* trích dẫn).
+3. AI gợi ý theo ngành, tối đa 5 ngành đông nguồn nhất, tối đa 20.000 token mỗi lần, không tính vào ngân sách tenant.
+
+Mỗi ứng viên được chạy thử qua đúng đường policy của thu thập thật (robots.txt, giới hạn tốc độ, chặn mạng nội bộ); chỉ trang trả về tin thật mới vào hàng chờ. Mạng xã hội, trang cần đăng nhập, rút gọn link, quảng cáo và kho file không bao giờ được gợi ý. Mỗi lần tìm thử tối đa 30 lượt; trang không dùng được được thử lại sau 30 ngày, trang đã *Bỏ qua* không bao giờ được gợi ý lại (có thể *Khôi phục*). **Không nguồn nào được thêm khi chưa có người bấm Nhận**; khi nhận có thể đổi tên, ngành, chọn feed khác của cùng trang và gắn luôn cho tenant + Pack.
+
 **Tenant**
 - **Mở tenant mới (wizard 6 bước):** thông tin → chọn Pack (chỉ Pack đang bật) → đối tượng theo dõi (có thể chép từ tenant khác) → nguồn (tự gợi ý nguồn cùng ngành đang hoạt động, dán thêm CSV) → ngân sách AI (ước tính từ lượng tin thực tế của các nguồn đã chọn) → xác nhận kèm cảnh báo. Mọi thứ được tạo trong **một transaction**: lỗi ở đâu cũng không để lại tenant hay nguồn dở dang. Key hiện một lần kèm lệnh kết nối mẫu.
 - **Trang tenant** chia 4 tab: Tổng quan, Nguồn, Đối tượng theo dõi, API key.
@@ -305,6 +312,16 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 | POST | `/v1/admin/discover` | Tìm feed của một website |
 | POST | `/v1/admin/probe` | Chạy thử bản nháp (không ghi evidence) |
 | GET | `/v1/admin/audit` | Audit hệ thống |
+
+### Quản trị: nguồn gợi ý
+
+| Method | Path | Mô tả |
+| --- | --- | --- |
+| GET | `/v1/admin/suggestions?status=pending\|accepted\|dismissed\|unusable` | Hàng chờ, số đếm theo trạng thái, lần tìm gần nhất |
+| POST | `/v1/admin/suggestions/run` | Tìm ngay (chạy trong worker) |
+| POST | `/v1/admin/suggestions/:id/accept` | `{name?, sector?, url?, fetchIntervalMinutes?, attach?: {tenantId, packId}}` |
+| POST | `/v1/admin/suggestions/:id/dismiss` | `{note?}`; không gợi ý lại |
+| POST | `/v1/admin/suggestions/:id/restore` | Đưa gợi ý đã bỏ qua về hàng chờ |
 
 ### Quản trị: Pack
 

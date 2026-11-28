@@ -3,6 +3,7 @@ import { api } from './api';
 import { rememberPackNames } from './format';
 import { loadSession, saveSession, type Session } from './api';
 import { AdminAudit, AdminSources, AdminTenants } from './pages/Admin';
+import { Suggestions } from './pages/Suggestions';
 import { AdminHome } from './pages/AdminHome';
 import { DialogHost } from './dialog';
 import { EvalItem, EvalSet, EvalSets } from './pages/Eval';
@@ -31,6 +32,7 @@ const TENANT_NAV = [
 const ADMIN_NAV = [
   { href: '/admin', label: 'Tổng quan' },
   { href: '/admin/sources', label: 'Nguồn' },
+  { href: '/admin/suggestions', label: 'Gợi ý' },
   { href: '/admin/tenants', label: 'Tenant' },
   { href: '/admin/packs', label: 'Pack' },
   { href: '/admin/eval', label: 'Đánh giá' },
@@ -88,7 +90,8 @@ export function App() {
   let page: React.ReactNode;
   if (session.mode === 'admin') {
     const src = match('/admin/sources/:id', route);
-    if (path === '/admin/sources/new') page = <SourceNew session={session} />;
+    if (path === '/admin/suggestions') page = <Suggestions session={session} />;
+    else if (path === '/admin/sources/new') page = <SourceNew session={session} />;
     else if (path === '/admin/sources/import') page = <SourceImport session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
     else if (path === '/admin/tenants/new') page = <TenantWizard session={session} />;

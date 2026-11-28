@@ -19,6 +19,8 @@ export interface AppOptions {
   evalLlm?: LlmProvider | null;
   /** Google sign-in for the admin console on the public domain. */
   googleAuth?: GoogleAuthConfig;
+  /** Ask the worker to look for new sources now (trigger = who asked). */
+  requestDiscovery?: (trigger: string) => Promise<void>;
   /** Tests: finish evaluation runs before responding. */
   awaitEvalRuns?: boolean;
 }

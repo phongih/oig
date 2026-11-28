@@ -118,7 +118,7 @@ run('admin sign-in with Google (integration)', () => {
   it('admin home summarises health and what needs doing, counts only', async () => {
     const h = await request(app).get('/v1/admin/home').set('authorization', `Bearer ${ADMIN_TOKEN}`);
     expect(h.status).toBe(200);
-    expect(Object.keys(h.body)).toEqual(['activity', 'sources', 'tenants', 'packs', 'todo']);
+    expect(Object.keys(h.body)).toEqual(['activity', 'sources', 'tenants', 'packs', 'suggestions', 'todo']);
     const acme = h.body.tenants.find((t: any) => t.slug === 'acme');
     expect(acme).toMatchObject({ status: 'active', ready: expect.any(Number), checks: expect.any(Number) });
     // A tenant with no sources is flagged as a to-do.

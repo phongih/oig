@@ -14,6 +14,7 @@ import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
 import { packRouter } from './pack-routes.js';
+import { suggestionRouter } from './suggestion-routes.js';
 import { onboardingRouter, tenantReadiness } from './onboarding.js';
 import { adminHome } from './admin-home.js';
 import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
@@ -524,6 +525,7 @@ export function adminRouter(opts: AppOptions): Router {
 
   r.use('/eval', evalRouter(opts));
   r.use('/packs', packRouter(opts));
+  r.use('/suggestions', suggestionRouter(opts));
   r.use('/onboarding', onboardingRouter(opts));
 
   return r;

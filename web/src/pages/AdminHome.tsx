@@ -7,7 +7,8 @@ interface Home {
   sources: { total: number; health: Record<'ok' | 'new' | 'paused' | 'config' | 'blocked' | 'http', number>; failing: { id: string; name: string; problem: string; reason: string | null; subscribers: number }[] };
   tenants: { id: string; name: string; slug: string; status: string; signals: number; subscriptions: number; ready: number; checks: number; open: { id: string; title: string; status: string }[]; ai: { budget: number; used: number; share: number | null } }[];
   packs: { drafts: { id: string; name: string }[]; unscored: { id: string; name: string }[] };
-  todo: { tone: 'bad' | 'warn'; text: string; href: string }[];
+  todo: { tone: 'bad' | 'warn' | 'info'; text: string; href: string }[];
+  suggestions?: { pending: number };
 }
 
 const fmt = (n: number) => n.toLocaleString('vi-VN');
@@ -41,7 +42,7 @@ export function AdminHome({ session }: { session: Session }) {
             {data.todo.length === 0 ? <p className="empty-note">Không có nguồn lỗi, tenant nào cũng đủ cấu hình, không Pack nào đang nháp.</p> : (
               <ul className="todo-list">
                 {data.todo.map((t, i) => (
-                  <li key={i}><span className={`todo-mark todo-${t.tone}`} aria-label={t.tone === 'bad' ? 'Ảnh hưởng tenant' : 'Nên xem'} /><a href={t.href}>{t.text}</a></li>
+                  <li key={i}><span className={`todo-mark todo-${t.tone}`} aria-label={t.tone === 'bad' ? 'Ảnh hưởng tenant' : t.tone === 'info' ? 'Cần duyệt' : 'Nên xem'} /><a href={t.href}>{t.text}</a></li>
                 ))}
               </ul>
             )}

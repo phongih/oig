@@ -10,6 +10,8 @@ import { expireSignals } from './core/pipeline/maintenance.js';
 import { providerFromEnv } from './core/llm/registry.js';
 import { config } from './lib/config.js';
 import { loadDeclaredPacks, refreshDeclaredPacks } from './packs/declarative/store.js';
+import { runDiscovery } from './core/discovery/run.js';
+import { discoverFeeds, probeSource } from './core/engine/probe.js';
 import {
   closeQueues, getQueues, QUEUE_COLLECT, QUEUE_MAINTENANCE, QUEUE_PROCESS, redisConnection, scheduleIdFor,
   type CollectJob, type ProcessJob,
@@ -79,6 +81,14 @@ const maintenanceWorker = new Worker(
     if (job.name === 'sync-schedules') return syncSchedules();
     if (job.name === 'retention') return { purged: await withSystem(purgeExpiredRaw) };
     if (job.name === 'expire-signals') return expireSignals();
+    if (job.name === 'discover-sources') {
+      const { stats } = await runDiscovery({
+        discover: (url) => discoverFeeds(rt, url),
+        probe: (draft) => probeSource(rt, draft),
+        llm,
+      }, (job.data as { trigger?: string })?.trigger ?? 'schedule');
+      return stats;
+    }
     return null;
   },
   { connection, concurrency: 1 },
@@ -90,6 +100,8 @@ for (const w of [collectWorker, processWorker, maintenanceWorker]) {
 
 await queues.maintenance.upsertJobScheduler('sync-schedules', { every: 5 * 60_000 }, { name: 'sync-schedules' });
 await queues.maintenance.upsertJobScheduler('retention', { pattern: '17 3 * * *' }, { name: 'retention' });
+// Weekly: new sources are suggested, never added; an admin accepts them in the console.
+await queues.maintenance.upsertJobScheduler('discover-sources', { pattern: '41 2 * * 1' }, { name: 'discover-sources', data: { trigger: 'schedule' } });
 await queues.maintenance.upsertJobScheduler('expire-signals', { every: 60 * 60_000 }, { name: 'expire-signals' });
 logger.info(await syncSchedules(), 'OIG worker started');
 

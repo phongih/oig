@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { FetchResult, ParsedItem, Source, SourceAdapter } from '../core/types.js';
 import { decodeBody, htmlToText } from '../lib/text.js';
+import { hrefsIn } from '../core/discovery/candidates.js';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -49,7 +50,7 @@ export function parseFeed(xml: string): ParsedItem[] {
         bodyText: htmlToText(html),
         author: text(it['dc:creator']) ?? text(it.author),
         publishedAt: date(it.pubDate) ?? date(it['dc:date']),
-        metadata: { categories: (it.category ?? []).map(text).filter(Boolean) },
+        metadata: { categories: (it.category ?? []).map(text).filter(Boolean), links: hrefsIn(html) },
       };
     });
   }
@@ -68,6 +69,7 @@ export function parseFeed(xml: string): ParsedItem[] {
         publishedAt: date(e.published) ?? date(e.updated),
         metadata: {
           categories: (e.category ?? []).map((c: any) => c?.['@_term']).filter(Boolean),
+          links: hrefsIn(html),
         },
       };
     });

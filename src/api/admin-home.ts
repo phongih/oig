@@ -7,7 +7,7 @@ import { tenantReadiness } from './onboarding.js';
  * only (no tenant content), like every other admin view.
  */
 
-type Tone = 'bad' | 'warn';
+type Tone = 'bad' | 'warn' | 'info';
 interface Todo { tone: Tone; text: string; href: string }
 
 function sourceHealth(s: { enabled: boolean; last_decision: string | null; last_reason: string | null; last_http_status: number | null }) {
@@ -23,13 +23,14 @@ function sourceHealth(s: { enabled: boolean; last_decision: string | null; last_
 }
 
 export async function adminHome() {
-  const [sources, tenants, usage, activity, defs, evals] = await Promise.all([
+  const [sources, tenants, usage, activity, defs, evals, sugg] = await Promise.all([
     db().query('SELECT * FROM oig_admin_source_overview()'),
     db().query('SELECT * FROM oig_admin_tenants()'),
     db().query('SELECT * FROM oig_admin_ai_usage()'),
     db().query('SELECT * FROM oig_admin_activity()'),
     db().query(`SELECT id, status, manifest->>'name' AS name FROM pack_definitions`),
     db().query(`SELECT DISTINCT s.pack_id FROM eval_sets s JOIN eval_runs r ON r.set_id = s.id AND r.status = 'done'`),
+    db().query(`SELECT count(*)::int AS n FROM source_suggestions WHERE status = 'pending'`),
   ]);
 
   const health = { ok: 0, new: 0, paused: 0, config: 0, blocked: 0, http: 0 };
@@ -81,6 +82,8 @@ export async function adminHome() {
     const blocking = t.open.filter((c) => c.status === 'todo' && c.id !== 'signals');
     if (blocking.length) todo.push({ tone: 'warn', text: `${t.name}: ${blocking.map((c) => TODO_TEXT[c.id] ?? c.title.toLowerCase()).join(', ')}`, href: `#/admin/tenants/${t.id}` });
   }
+  const pendingSuggestions = Number(sugg.rows[0]?.n ?? 0);
+  if (pendingSuggestions) todo.push({ tone: 'info', text: `${pendingSuggestions} nguồn gợi ý đang chờ duyệt`, href: '#/admin/suggestions' });
   for (const p of packs.drafts) todo.push({ tone: 'warn', text: `Pack “${p.name}” đang là bản nháp`, href: `#/admin/packs/${p.id}` });
 
   const a = activity.rows[0];
@@ -89,6 +92,7 @@ export async function adminHome() {
     sources: { total: sources.rows.length, health, failing: failing.slice(0, 8) },
     tenants: tenantRows,
     packs,
+    suggestions: { pending: pendingSuggestions },
     todo,
   };
 }
