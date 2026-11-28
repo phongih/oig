@@ -262,4 +262,18 @@ run('OIG pipeline (integration)', () => {
     expect(recent.rows[0].n).toBeGreaterThan(0);
     expect(await withSystem(purgeExpiredRaw)).toBe(0);
   });
+
+  it('revokes an API key by prefix; the key stops working immediately, other tenants unaffected', async () => {
+    const extra = await asAdmin(request(app).post(`/v1/admin/tenants/${tenants.ogc!.id}/api-keys`)).send({ label: 'tmp' });
+    const key: string = extra.body.apiKey;
+    const prefix = key.split('_')[1]!;
+    expect((await request(app).get('/v1/me').set('authorization', `Bearer ${key}`)).status).toBe(200);
+    // Wrong tenant cannot revoke it (RLS).
+    expect((await asAdmin(request(app).post(`/v1/admin/tenants/${tenants.sna!.id}/api-keys/${prefix}/revoke`))).status).toBe(404);
+    const r = await asAdmin(request(app).post(`/v1/admin/tenants/${tenants.ogc!.id}/api-keys/${prefix}/revoke`));
+    expect(r.status).toBe(200);
+    expect((await request(app).get('/v1/me').set('authorization', `Bearer ${key}`)).status).toBe(401);
+    expect((await as('ogc', request(app).get('/v1/me'))).status).toBe(200);
+    expect((await asAdmin(request(app).post(`/v1/admin/tenants/${tenants.ogc!.id}/api-keys/${prefix}/revoke`))).status).toBe(404);
+  });
 });

@@ -4,7 +4,7 @@ Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn b�
 
 Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
 
-> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 · S3 đạt (Groq) · S4 code + test đạt, chờ chạy với credential thật.** Chưa dùng cho production.
+> Trạng thái: **S0 đóng · S1 đạt (nguồn thật trên VM OGC) · S2 · S3 đạt (Groq) · S4 đang chạy (HN), chờ credential Reddit.** Chưa dùng cho production.
 
 ## Luồng dữ liệu
 
@@ -108,6 +108,7 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | PATCH | `/v1/signals/:id` | `signals:write` | Trạng thái xác minh: `unverified/verified/rejected/expired` (có audit) |
 | POST | `/v1/admin/tenants` | admin | Tạo tenant + API key đầu tiên |
 | POST | `/v1/admin/tenants/:id/api-keys` | admin | Cấp thêm key |
+| POST | `/v1/admin/tenants/:id/api-keys/:prefix/revoke` | admin | Thu hồi key (prefix = 8 ký tự sau `oig_`) |
 | PUT | `/v1/admin/tenants/:id/llm-budget` | admin | Đặt ngân sách token LLM/tháng (0 = tắt) |
 | POST | `/v1/admin/sources` | admin | Đăng ký nguồn |
 | POST | `/v1/admin/tenants/:id/subscriptions` | admin | Gắn nguồn + pack cho tenant |
@@ -147,7 +148,7 @@ Integration test kiểm tra: provenance chain, dedup khi re-fetch, version mới
 
 ## Nghiệm thu S1 — việc còn lại
 
-- [ ] Chạy `collect-once` với ít nhất một nguồn RSS thật từ môi trường có Internet. Môi trường build hiện tại chặn hầu hết website bên ngoài.
+- [x] Thu thập được nguồn thật (Hacker News) trên VM OGC, 2026-11-28.
 
 ## Nghiệm thu S2 — Evidence & Normalization
 

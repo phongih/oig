@@ -98,6 +98,22 @@ export function adminRouter(opts: { adminToken: string | undefined; enqueueColle
     res.json(row);
   });
 
+  r.post('/tenants/:tenantId/api-keys/:prefix/revoke', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    const prefix = z.string().regex(/^[0-9a-f]{8}$/).safeParse(req.params.prefix);
+    if (!tid.success || !prefix.success) return res.status(400).json({ error: 'invalid request' });
+    const rows = await withTenant(tid.data, async (tx) => {
+      const u = await tx.query(
+        `UPDATE api_keys SET revoked_at = now() WHERE key_prefix = $1 AND revoked_at IS NULL RETURNING id, key_prefix, revoked_at`,
+        [prefix.data],
+      );
+      if (u.rowCount) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'api_key.revoke', target: prefix.data });
+      return u.rows;
+    });
+    if (!rows.length) return res.status(404).json({ error: 'no active key with that prefix for this tenant' });
+    res.json({ revoked: rows });
+  });
+
   r.post('/sources', async (req, res) => {
     const b = sourceBody.safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
