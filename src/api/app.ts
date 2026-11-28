@@ -1,3 +1,4 @@
+import type { LlmProvider } from '../core/llm/types.js';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -13,6 +14,10 @@ export interface AppOptions {
   runtime?: Runtime;
   /** Ask the worker to resync collection schedules now (after source/subscription changes). */
   syncSchedules?: () => Promise<void>;
+  /** LLM for evaluation runs (not charged to tenants). Null/absent: AI runs unavailable. */
+  evalLlm?: LlmProvider | null;
+  /** Tests: finish evaluation runs before responding. */
+  awaitEvalRuns?: boolean;
 }
 
 export function createApp(opts: AppOptions) {

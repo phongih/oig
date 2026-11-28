@@ -12,6 +12,7 @@ import { listPacks } from '../packs/index.js';
 import { getTemplate, providerCredentialStatus, TEMPLATES } from '../core/engine/templates.js';
 import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
+import { evalRouter } from './eval-routes.js';
 
 /** Sector label: whitespace collapsed, empty means "none". */
 const sectorField = z
@@ -479,6 +480,8 @@ export function adminRouter(opts: AppOptions): Router {
     const { rows } = await db().query('SELECT id, actor, action, target, decision, reason, detail, at FROM oig_admin_audit($1)', [limit]);
     res.json({ data: rows });
   });
+
+  r.use('/eval', evalRouter(opts));
 
   return r;
 }

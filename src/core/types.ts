@@ -102,6 +102,35 @@ export interface SignalDraft {
   eventAt?: Date | null;
 }
 
+// ── Evaluation (labelled test sets) ─────────────────────────
+
+/** What a human labels, and what a pack's output is reduced to, for one item. */
+export interface EvalPrediction {
+  relevant: boolean;
+  /** Organisation the item is about (school, company, project id), or 'market'. */
+  entity: string | null;
+  topics: string[];
+  sentiment: string | null;
+  method?: string;
+}
+
+export interface EvalLabel extends EvalPrediction {
+  /** Excluded from scoring when the labeller is unsure. */
+  unsure?: boolean;
+  /** Items sharing an event tag report the same story (for duplicate scoring). */
+  event?: string | null;
+  note?: string;
+}
+
+/** Packs that can be scored against a labelled set implement this. */
+export interface PackEvaluation {
+  entities(config: Record<string, unknown>): { id: string; name: string }[];
+  topics: { id: string; label: string }[];
+  sentiments: { id: string; label: string }[];
+  /** Reduce classify() output for one document to a prediction. */
+  predict(drafts: SignalDraft[]): EvalPrediction;
+}
+
 export interface DomainPack {
   id: string;
   version: string;
@@ -111,6 +140,8 @@ export interface DomainPack {
   /** Validate tenant-supplied pack_config; throw on invalid. */
   validateConfig?(config: unknown): Record<string, unknown>;
   classify(doc: NormalizedDocument, ctx: PackContext): Promise<SignalDraft[]>;
+  /** Present when the pack supports labelled evaluation sets. */
+  evaluation?: PackEvaluation;
   /** If set, Core marks 'unverified' signals as 'expired' this long after event_at (or first_seen_at). */
   expireUnverifiedAfterHours?: number;
 }

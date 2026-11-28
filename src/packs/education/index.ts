@@ -110,6 +110,20 @@ export const educationPack: DomainPack = {
     help: 'Ví dụ: SSIS | ssis.edu.vn | Saigon South International School, Nam Sài Gòn. Bài viết từ domain của trường, hoặc nhắc tên trường, được gán cho trường đó.',
   }],
 
+  evaluation: {
+    entities: (config) => [...parseSchools(configSchema.parse(config ?? {}).schools), MARKET].map((s) => ({ id: s.id, name: s.name })),
+    topics: TOPICS.map((t) => ({ id: t.id, label: t.label })),
+    sentiments: [
+      { id: 'positive', label: 'Tích cực' }, { id: 'neutral', label: 'Trung tính' },
+      { id: 'negative', label: 'Tiêu cực' }, { id: 'mixed', label: 'Lẫn lộn' },
+    ],
+    predict(drafts) {
+      const p = drafts[0]?.payload as { school?: string; topics?: string[]; sentiment?: string; method?: string } | undefined;
+      if (!p) return { relevant: false, entity: null, topics: [], sentiment: null };
+      return { relevant: true, entity: p.school ?? null, topics: p.topics ?? [], sentiment: p.sentiment ?? null, method: p.method };
+    },
+  },
+
   validateConfig(config) {
     const c = configSchema.parse(config ?? {});
     if (c.schools && parseSchools(c.schools).length === 0) throw new Error('schools: cần ít nhất một dòng có tên trường');

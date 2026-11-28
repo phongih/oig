@@ -5,6 +5,8 @@ import { closeQueues, enqueueCollect, getQueues, redisConnection } from '../core
 import { createRedisRateLimiter } from '../core/governance/rate-limiter.js';
 import { createRuntime } from '../core/runtime.js';
 import { createApp } from './app.js';
+import { failInterruptedRuns } from './eval-routes.js';
+import { providerFromEnv } from '../core/llm/registry.js';
 
 const cfg = config();
 const redis = redisConnection();
@@ -14,7 +16,11 @@ const app = createApp({
   // Same Redis-backed per-host politeness as the worker, so dry runs never out-pace collection.
   runtime: createRuntime(createRedisRateLimiter(redis)),
   syncSchedules: async () => { await getQueues(redis).maintenance.add('sync-schedules', {}); },
+  evalLlm: (() => {
+    try { return providerFromEnv(cfg); } catch (e) { logger.warn({ err: (e as Error).message }, 'evaluation runs without AI'); return null; }
+  })(),
 });
+void failInterruptedRuns().catch((e) => logger.warn({ err: e }, 'could not reset interrupted evaluation runs'));
 const server = app.listen(cfg.PORT, () => logger.info({ port: cfg.PORT }, 'OIG API listening'));
 
 async function shutdown() {

@@ -341,3 +341,54 @@ tr.muted td { color: var(--graphite); }
   .rows tr.group-row { display: flex; align-items: baseline; gap: 0.5rem; border-bottom: 1px solid var(--ink); }
   .rows tr.group-row th, .rows tr.group-row td { display: block; border: 0; padding: 0.75rem 0 0.25rem; }
 }
+
+/* ── Evaluation sets ─────────────────────────────── */
+.lede { max-width: 68ch; color: var(--graphite); margin: -0.25rem 0 1.25rem; }
+.progress { display: inline-flex; align-items: center; gap: 0.5rem; }
+.progress-track { width: 120px; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.progress-track span { display: block; height: 100%; background: var(--ink); }
+.progress-text { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.delta { font-size: 0.78rem; font-variant-numeric: tabular-nums; color: var(--graphite); margin-left: 0.2rem; }
+.delta.up { color: var(--verified); }
+.delta.down { color: var(--rejected); font-weight: 600; }
+.eval-progress, .run-detail { margin-bottom: 1.5rem; }
+.run-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 1rem; max-width: 880px; }
+.run-bar input { flex: 1 1 18rem; font: inherit; font-size: 0.95rem; padding: 0.45rem 0.65rem; border: 1px solid var(--rule); border-radius: var(--radius); background: #fff; }
+.run-detail { border-left: 2px solid var(--ink); padding: 0.25rem 0 0.25rem 1rem; max-width: 880px; }
+.run-detail h3 { font-size: 1rem; margin: 1rem 0 0.4rem; }
+.eval-items { list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; max-width: 880px; border-top: 1px solid var(--rule); }
+.eval-items li { border-bottom: 1px solid var(--rule); }
+.eval-items a { display: grid; grid-template-columns: 0.9rem 1fr; column-gap: 0.6rem; padding: 0.5rem 0.25rem; color: var(--ink); text-decoration: none; }
+.eval-items a:hover { background: var(--sheet); }
+.eval-items a:focus-visible { outline: 2px solid var(--evidence); outline-offset: -2px; }
+.eval-items .row-sub { grid-column: 2; }
+.eval-item-title { font-weight: 500; }
+.mark { width: 0.7rem; height: 0.7rem; margin-top: 0.35rem; border-radius: 50%; border: 2px solid var(--graphite); }
+.mark.done, .mark.right { background: var(--ink); border-color: var(--ink); }
+.mark.right { background: var(--verified); border-color: var(--verified); }
+.mark.wrong { background: var(--rejected); border-color: var(--rejected); border-radius: 2px; }
+.mark.unsure { border-style: dashed; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 2.5rem; max-width: 1100px; }
+.two-col .inline-form { max-width: none; }
+.field textarea { font: inherit; font-size: 0.95rem; color: var(--ink); padding: 0.5rem 0.65rem; border: 1px solid var(--rule); border-radius: var(--radius); background: #fff; resize: vertical; }
+
+.label-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2rem; align-items: start; }
+.label-doc { min-width: 0; }
+.label-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-width: 72ch; font-size: 1rem; }
+.label-text.prev { font: inherit; font-size: 0.9rem; color: var(--graphite); background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.75rem; max-height: 40vh; overflow: auto; }
+.label-form { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 1rem; }
+.label-form fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.label-form legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 0.4rem; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.radio-list, .check-grid { display: grid; gap: 0.25rem; }
+.check-grid { grid-template-columns: 1fr 1fr; }
+.radio-list label, .check-grid label { display: flex; gap: 0.45rem; align-items: baseline; font-size: 0.92rem; cursor: pointer; }
+.radio-list input, .check-grid input { accent-color: var(--ink); }
+@media (max-width: 960px) {
+  .label-layout { grid-template-columns: 1fr; }
+  .label-form { position: static; max-height: none; }
+}
+.two-col > .inline-form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.6rem; min-width: 0; }
+.two-col > .inline-form > * { flex-basis: auto; margin-top: 0; margin-bottom: 0; }
+.two-col > .inline-form .btn { justify-self: start; }
+.two-col .field input, .two-col .field textarea { width: 100%; box-sizing: border-box; }
