@@ -185,7 +185,9 @@ export function AdminAudit({ session }: { session: Session }) {
             <tr key={r.id}>
               <td className="nowrap" title={r.at}>{when(r.at)}</td>
               <td>{r.action}<span className="row-sub">{r.actor}</span></td>
-              <td>{r.decision ? <span className={r.decision === 'allow' ? 'ok' : 'bad'}>{r.decision === 'allow' ? 'Cho phép' : 'Từ chối'}</span> : <span className="muted">—</span>}</td>
+              <td data-label="Quyết định">{isWait(r) ? <span className="wait" title="Đợi đủ khoảng cách giữa hai request tới cùng một trang, rồi gửi lại">Chờ lượt</span>
+                : r.decision ? <span className={r.decision === 'allow' ? 'ok' : 'bad'}>{r.decision === 'allow' ? 'Cho phép' : 'Từ chối'}</span>
+                : r.action === 'fetch.config_error' ? <span className="bad">Thiếu cấu hình</span> : <span className="muted">—</span>}</td>
               <td className="wrap"><span className="row-title">{r.target}</span>{r.reason && <span className="row-sub">{r.reason}</span>}</td>
             </tr>
           ))}
