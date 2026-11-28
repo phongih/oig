@@ -182,3 +182,4 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 | 2026-11-28 | Proposed |
 | 2026-11-28 | **Accepted** bởi Peter. S0 đóng. Các câu hỏi mở ở §6 vẫn còn mở và được giải quyết trong gate tương ứng (S3: LLM provider; S4: nguồn Referral; trước deploy: VM, retention). |
 | 2026-11-28 | S2 đạt acceptance. Bổ sung triển khai cho §2.4 (không đổi quyết định): kiểm tra IP tại thời điểm kết nối (chống DNS-rebinding) và sandbox có timeout cho regex của tenant. |
+| 2026-11-28 | S3 đạt acceptance cho simhash, language và Pack classification. LLM adapter đã có (cache theo tenant, ngân sách tháng mặc định 0, ẩn PII); provider thật còn chờ §6 Q3. Ngưỡng near-duplicate là 8 (hiệu chỉnh từ thực nghiệm, thay cho mức 3 hay dùng ở web-scale). |

@@ -9,6 +9,8 @@ import { collectSource } from '../core/pipeline/collect.js';
 import { processDocument } from '../core/pipeline/process.js';
 import { createRuntime } from '../core/runtime.js';
 import { listPacks } from '../packs/index.js';
+import { providerFromEnv } from '../core/llm/registry.js';
+import { config } from '../lib/config.js';
 
 const [cmd, arg] = process.argv.slice(2);
 
@@ -18,7 +20,7 @@ try {
     const outcome = await collectSource(rt, arg);
     console.log(JSON.stringify(outcome, null, 2));
     if (outcome.status === 'collected') {
-      for (const id of outcome.newDocumentIds) console.log(JSON.stringify(await processDocument(id)));
+      for (const id of outcome.newDocumentIds) console.log(JSON.stringify(await processDocument(id, { llm: providerFromEnv(config().OIG_LLM_PROVIDER, config().NODE_ENV) })));
     }
   } else if (cmd === 'packs') {
     for (const p of listPacks()) console.log(`${p.id}@${p.version}  ${p.description}`);

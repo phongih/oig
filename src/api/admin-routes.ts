@@ -80,6 +80,19 @@ export function adminRouter(opts: { adminToken: string | undefined; enqueueColle
     res.status(201).json({ apiKey, scopes: b.data.scopes });
   });
 
+  r.put('/tenants/:tenantId/llm-budget', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    const b = z.object({ monthlyTokens: z.number().int().min(0).max(1_000_000_000) }).safeParse(req.body);
+    if (!tid.success || !b.success) return res.status(400).json({ error: 'invalid request' });
+    const row = await withTenant(tid.data, async (tx) => {
+      const u = await tx.query('UPDATE tenants SET llm_monthly_token_budget = $1 RETURNING id, llm_monthly_token_budget', [b.data.monthlyTokens]);
+      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'tenant.llm_budget', target: tid.data, detail: b.data });
+      return u.rows[0];
+    });
+    if (!row) return res.status(404).json({ error: 'tenant not found' });
+    res.json(row);
+  });
+
   r.post('/sources', async (req, res) => {
     const b = sourceBody.safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });

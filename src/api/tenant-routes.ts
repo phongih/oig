@@ -59,6 +59,19 @@ export function tenantRouter(): Router {
     res.json({ data: rows });
   });
 
+  r.get('/usage/llm', async (req, res) => {
+    const out = await withTenant(req.tenant!.tenantId, async (tx) => {
+      const t = await tx.query('SELECT llm_monthly_token_budget AS budget FROM tenants');
+      const u = await tx.query(
+        `SELECT count(*)::int AS calls, COALESCE(sum(input_tokens),0)::int AS input_tokens,
+                COALESCE(sum(output_tokens),0)::int AS output_tokens
+           FROM llm_calls WHERE created_at >= date_trunc('month', now())`,
+      );
+      return { monthlyTokenBudget: t.rows[0]?.budget ?? 0, ...u.rows[0] };
+    });
+    res.json(out);
+  });
+
   r.get('/signals', async (req, res) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return res.status(400).json({ error: z.prettifyError(q.error) });
@@ -93,6 +106,7 @@ export function tenantRouter(): Router {
       const occ = await tx.query(
         `SELECT o.seen_at, o.context,
                 d.id AS document_id, d.canonical_url, d.title, d.published_at, d.first_seen_at AS document_first_seen_at,
+                d.language, d.near_duplicate_of, d.near_duplicate_distance,
                 src.id AS source_id, src.name AS source_name, src.url AS source_url,
                 e.id AS evidence_id, e.fetched_at, e.final_url, e.http_status, e.content_hash, e.adapter, e.adapter_version,
                 e.policy_decision

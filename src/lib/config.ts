@@ -18,6 +18,8 @@ const schema = z.object({
   OIG_ADMIN_TOKEN: z.string().optional(),
   /** Test-only: permit fetching loopback/private addresses. Never enable in production. */
   OIG_ALLOW_PRIVATE_NETWORKS: bool,
+  /** 'none' (default) | 'fake' (tests). Real providers pending ADR-001 §6 Q3. */
+  OIG_LLM_PROVIDER: z.string().default('none'),
   LOG_LEVEL: z.string().default('info'),
 });
 

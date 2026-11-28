@@ -3,6 +3,8 @@ import { sha256Hex } from '../../lib/hash.js';
 import { canonicalizeUrl } from '../../lib/url.js';
 import { collapse } from '../../lib/text.js';
 import type { NormalizedDocument, ParsedItem } from '../types.js';
+import { detectLanguage } from '../intelligence/language.js';
+import { NEAR_DUPLICATE_MAX_DISTANCE, NEAR_DUPLICATE_WINDOW_DAYS, simhash, toSigned64 } from '../intelligence/simhash.js';
 
 export function normalizeItem(item: ParsedItem, baseUrl: string) {
   let canonicalUrl: string | null = null;
@@ -27,22 +29,55 @@ export function normalizeItem(item: ParsedItem, baseUrl: string) {
 export async function upsertDocument(
   tx: Tx,
   input: { sourceId: string; evidenceId: string; baseUrl: string; item: ParsedItem },
-): Promise<{ id: string; inserted: boolean }> {
+): Promise<{ id: string; inserted: boolean; nearDuplicateOf: string | null }> {
   const n = normalizeItem(input.item, input.baseUrl);
+  const lang = detectLanguage(n.title, n.bodyText);
+  const sh = simhash(`${n.title ?? ''} ${n.bodyText}`);
   const { rows } = await tx.query(
     `INSERT INTO documents (source_id, first_evidence_id, last_evidence_id, dedup_key, canonical_url,
-        title, body_text, author, published_at, content_hash, metadata)
-     VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        title, body_text, author, published_at, content_hash, metadata,
+        language, language_confidence, simhash)
+     VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      ON CONFLICT (source_id, dedup_key, content_hash) DO UPDATE
        SET last_seen_at = now(), last_evidence_id = EXCLUDED.last_evidence_id,
            seen_count = documents.seen_count + 1
-     RETURNING id, (xmax = 0) AS inserted`,
+     RETURNING id, (xmax = 0) AS inserted, near_duplicate_of`,
     [
       input.sourceId, input.evidenceId, n.dedupKey, n.canonicalUrl, n.title, n.bodyText,
       input.item.author ?? null, input.item.publishedAt ?? null, n.contentHash, input.item.metadata ?? {},
+      lang.language, lang.confidence, sh === null ? null : toSigned64(sh).toString(),
     ],
   );
-  return { id: rows[0].id, inserted: rows[0].inserted };
+  const row = rows[0];
+  let nearDuplicateOf: string | null = row.near_duplicate_of;
+  if (row.inserted && sh !== null) {
+    nearDuplicateOf = await linkNearDuplicate(tx, row.id, sh);
+  }
+  return { id: row.id, inserted: row.inserted, nearDuplicateOf };
+}
+
+/**
+ * Near-duplicate (S3): link to the closest earlier canonical document (any
+ * source) within Hamming distance NEAR_DUPLICATE_MAX_DISTANCE, among documents
+ * first seen in the last NEAR_DUPLICATE_WINDOW_DAYS. Exact scan with bit_count;
+ * fine to ~10^6 fingerprinted rows. Beyond that, switch to multi-index hashing.
+ */
+async function linkNearDuplicate(tx: Tx, documentId: string, sh: bigint): Promise<string | null> {
+  const { rows } = await tx.query(
+    `SELECT id, bit_count((simhash # $1::bigint)::bit(64))::int AS dist
+       FROM documents
+      WHERE id <> $2 AND simhash IS NOT NULL AND near_duplicate_of IS NULL
+        AND first_seen_at >= now() - make_interval(days => $3)
+      ORDER BY dist ASC, first_seen_at ASC
+      LIMIT 1`,
+    [toSigned64(sh).toString(), documentId, NEAR_DUPLICATE_WINDOW_DAYS],
+  );
+  const best = rows[0];
+  if (!best || best.dist > NEAR_DUPLICATE_MAX_DISTANCE) return null;
+  await tx.query('UPDATE documents SET near_duplicate_of = $2, near_duplicate_distance = $3 WHERE id = $1', [
+    documentId, best.id, best.dist,
+  ]);
+  return best.id;
 }
 
 export async function getDocument(q: Pick<Tx, 'query'>, id: string): Promise<NormalizedDocument | null> {
@@ -58,6 +93,7 @@ export async function getDocument(q: Pick<Tx, 'query'>, id: string): Promise<Nor
     author: r.author,
     publishedAt: r.published_at,
     language: r.language,
+    nearDuplicateOf: r.near_duplicate_of,
     firstSeenAt: r.first_seen_at,
     metadata: r.metadata ?? {},
   };

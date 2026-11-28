@@ -4,7 +4,7 @@ Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn b�
 
 Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
 
-> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đạt acceptance (test tự động).** Chưa dùng cho production.
+> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đạt · S3 đạt, trừ việc chọn LLM provider.** Chưa dùng cho production.
 
 ## Luồng dữ liệu
 
@@ -102,11 +102,13 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | GET | `/v1/me` | key | Tenant hiện tại |
 | GET | `/v1/packs` | key | Domain Pack đã đăng ký |
 | GET | `/v1/sources` | key | Nguồn tenant đang theo dõi |
+| GET | `/v1/usage/llm` | key | Ngân sách và usage LLM tháng này |
 | GET | `/v1/signals` | `signals:read` | Lọc `pack, type, status, since`; phân trang `limit, cursor` |
 | GET | `/v1/signals/:id` | `signals:read` | Signal + chuỗi provenance (occurrence → document → evidence → policy decision) |
 | PATCH | `/v1/signals/:id` | `signals:write` | Trạng thái xác minh: `unverified/verified/rejected/expired` (có audit) |
 | POST | `/v1/admin/tenants` | admin | Tạo tenant + API key đầu tiên |
 | POST | `/v1/admin/tenants/:id/api-keys` | admin | Cấp thêm key |
+| PUT | `/v1/admin/tenants/:id/llm-budget` | admin | Đặt ngân sách token LLM/tháng (0 = tắt) |
 | POST | `/v1/admin/sources` | admin | Đăng ký nguồn |
 | POST | `/v1/admin/tenants/:id/subscriptions` | admin | Gắn nguồn + pack cho tenant |
 | POST | `/v1/admin/sources/:id/collect` | admin | Đưa vào hàng đợi thu thập |
@@ -162,6 +164,24 @@ Hardening thêm trong S2:
 - **ReDoS:** regex của tenant chạy trong `vm` với ngân sách 250ms/pattern. Pattern quá hạn bị bỏ qua và ghi log; các pattern khác vẫn chạy bình thường.
 - **Retention:** có test cho việc xoá raw quá hạn, đồng thời kiểm tra hash, URL và thời điểm vẫn được giữ.
 
-## Chưa có (S3+)
+## S3 — Intelligence Engine
 
-Language detection, near-duplicate (simhash), entity resolution, LLM adapter (S3); port script v1/v2 vào Referral Pack (S4); webhooks/alerts (S6).
+| Acceptance (ADR-001 §5) | Trạng thái |
+| --- | --- |
+| Dedup gần-trùng (simhash) | ✅ Simhash 64-bit trên word 3-shingle, so khớp **giữa các nguồn** trong cửa sổ 90 ngày. Ngưỡng Hamming ≤ 8 được hiệu chỉnh từ thực nghiệm: bản sửa 1–3 từ có p90 = 5–8, văn bản không liên quan có min = 25. Kết quả lưu ở `documents.near_duplicate_of`. |
+| Language detect | ✅ `franc-min`, kèm heuristic dấu tiếng Việt cho văn bản ngắn. Lưu `language` (ISO 639-1) và `language_confidence`. |
+| Classification qua Pack | ✅ Pack nhận `PackContext` (gồm `llm`); Core ghi signal kèm provenance. |
+| LLM adapter có cache | ✅ Có interface, cache, ngân sách và redaction. ⏳ **Chưa có provider thật** (chờ quyết định ADR §6 Q3). |
+
+LLM layer (`src/core/llm/`):
+
+- Pack gọi `ctx.llm.complete({ task, prompt, ... })`. Kết quả là `ok` (kèm `cached`) hoặc `skipped` với lý do `llm_disabled | budget_exhausted | near_duplicate | no_provider`.
+- **Email và số điện thoại được ẩn trước khi gửi đi.** Số tiền và ngày tháng được giữ nguyên.
+- Cache và sổ usage nằm chung trong bảng `llm_calls`, cách ly bằng RLS theo tenant. Cache của tenant này không phục vụ tenant khác.
+- **Mặc định tắt:** `tenants.llm_monthly_token_budget = 0`. Bật bằng `PUT /v1/admin/tenants/:id/llm-budget {"monthlyTokens": N}`. Xem usage qua `GET /v1/usage/llm`.
+- Document gần trùng không được gọi LLM (ADR §4: chỉ gọi LLM sau dedup).
+- Thêm provider: tạo file trong `src/core/llm/providers/`, thêm một `case` trong `registry.ts`, rồi đặt `OIG_LLM_PROVIDER`.
+
+## Chưa có
+
+Entity resolution (Knowledge Store), provider LLM thật, port script v1/v2 vào Referral Pack (S4), webhooks/alerts (S6).

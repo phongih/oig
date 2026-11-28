@@ -6,6 +6,8 @@ import { collectSource } from './core/pipeline/collect.js';
 import { processDocument } from './core/pipeline/process.js';
 import { createRuntime } from './core/runtime.js';
 import { purgeExpiredRaw } from './core/store/evidence.js';
+import { providerFromEnv } from './core/llm/registry.js';
+import { config } from './lib/config.js';
 import {
   closeQueues, getQueues, QUEUE_COLLECT, QUEUE_MAINTENANCE, QUEUE_PROCESS, redisConnection, scheduleIdFor,
   type CollectJob, type ProcessJob,
@@ -14,6 +16,7 @@ import {
 const connection = redisConnection();
 const rt = createRuntime(createRedisRateLimiter(connection));
 const queues = getQueues(connection);
+const llm = providerFromEnv(config().OIG_LLM_PROVIDER, config().NODE_ENV);
 
 /** Make the BullMQ schedulers match the set of enabled, subscribed sources. */
 export async function syncSchedules(): Promise<{ active: number; removed: number }> {
@@ -61,7 +64,7 @@ const collectWorker = new Worker<CollectJob>(
 
 const processWorker = new Worker<ProcessJob>(
   QUEUE_PROCESS,
-  async (job) => processDocument(job.data.documentId),
+  async (job) => processDocument(job.data.documentId, { llm }),
   { connection, concurrency: 4 },
 );
 

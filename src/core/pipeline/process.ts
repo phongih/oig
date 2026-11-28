@@ -4,6 +4,8 @@ import { logger } from '../../lib/logger.js';
 import { getDocument } from '../store/documents.js';
 import { getSource } from '../store/sources.js';
 import { recordSignal } from '../store/signals.js';
+import { createPackLlm } from '../llm/client.js';
+import type { LlmProvider } from '../llm/types.js';
 
 export interface ProcessOutcome {
   documentId: string;
@@ -11,7 +13,7 @@ export interface ProcessOutcome {
 }
 
 /** Run every subscribed (tenant, pack) over one document. Each tenant writes in its own RLS-bound transaction. */
-export async function processDocument(documentId: string): Promise<ProcessOutcome> {
+export async function processDocument(documentId: string, opts: { llm?: LlmProvider | null } = {}): Promise<ProcessOutcome> {
   const doc = await getDocument(db(), documentId);
   if (!doc) return { documentId, runs: [] };
   const source = await getSource(db(), doc.sourceId);
@@ -32,6 +34,10 @@ export async function processDocument(documentId: string): Promise<ProcessOutcom
     try {
       const drafts = await pack.classify(doc, {
         tenantId: sub.tenant_id,
+        llm: createPackLlm({
+          provider: opts.llm ?? null, tenantId: sub.tenant_id, packId: pack.id, documentId: doc.id,
+          nearDuplicate: doc.nearDuplicateOf !== null,
+        }),
         config: sub.pack_config ?? {},
         source: { id: source.id, name: source.name, url: source.url, category: source.category },
       });

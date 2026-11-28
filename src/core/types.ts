@@ -64,12 +64,18 @@ export interface NormalizedDocument {
   author: string | null;
   publishedAt: Date | null;
   language: string | null;
+  /** Set when this document is a near-duplicate (simhash) of an earlier one. */
+  nearDuplicateOf: string | null;
   firstSeenAt: Date;
   metadata: Record<string, unknown>;
 }
 
+import type { PackLlm } from './llm/types.js';
+
 export interface PackContext {
   tenantId: string;
+  /** Tenant-bound LLM access. Returns 'skipped' when disabled, over budget, or for near-duplicates. */
+  llm: PackLlm;
   config: Record<string, unknown>;
   source: Pick<Source, 'id' | 'name' | 'url' | 'category'>;
 }
