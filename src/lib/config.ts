@@ -16,6 +16,8 @@ const schema = z.object({
   OIG_FETCH_MAX_BYTES: z.coerce.number().int().default(5 * 1024 * 1024),
   OIG_DEFAULT_MIN_INTERVAL_MS: z.coerce.number().int().default(5_000),
   OIG_ADMIN_TOKEN: z.string().optional(),
+  /** Requests per minute per tenant API key (console and consumer API). */
+  OIG_API_RATE_PER_MIN: z.coerce.number().int().min(10).default(300),
   /** Test-only: permit fetching loopback/private addresses. Never enable in production. */
   OIG_ALLOW_PRIVATE_NETWORKS: bool,
   /** 'none' (default) | 'groq' | 'openai' | 'openai-compatible' | 'fake' (tests). */

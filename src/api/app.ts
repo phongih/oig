@@ -5,6 +5,8 @@ import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import { adminRouter } from './admin-routes.js';
 import { tenantRouter } from './tenant-routes.js';
+import { consumerRouter } from './consumer-routes.js';
+import type { ApiQuota } from './api-quota.js';
 
 import type { Runtime } from '../core/runtime.js';
 
@@ -21,6 +23,8 @@ export interface AppOptions {
   googleAuth?: GoogleAuthConfig;
   /** Ask the worker to look for new sources now (trigger = who asked). */
   requestDiscovery?: (trigger: string) => Promise<void>;
+  /** Per-API-key request quota for tenant APIs (/v1 tenant routes and /v2). */
+  apiQuota?: ApiQuota;
   /** Tests: finish evaluation runs before responding. */
   awaitEvalRuns?: boolean;
 }
@@ -43,7 +47,8 @@ export function createApp(opts: AppOptions) {
 
   app.use('/v1/auth', authRouter(opts.googleAuth));
   app.use('/v1/admin', adminRouter(opts));
-  app.use('/v1', tenantRouter());
+  app.use('/v2', consumerRouter({ quota: opts.apiQuota }));
+  app.use('/v1', tenantRouter(opts.apiQuota));
 
   app.use((_req, res) => res.status(404).json({ error: 'not found' }));
   app.use((err: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {

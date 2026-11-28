@@ -5,6 +5,7 @@ import { closeQueues, enqueueCollect, getQueues, redisConnection } from '../core
 import { createRedisRateLimiter } from '../core/governance/rate-limiter.js';
 import { createRuntime } from '../core/runtime.js';
 import { createApp } from './app.js';
+import { createRedisQuota } from './api-quota.js';
 import { googleAuthFromEnv } from './admin-auth.js';
 import { failInterruptedRuns } from './eval-routes.js';
 import { loadDeclaredPacks } from '../packs/declarative/store.js';
@@ -15,6 +16,7 @@ const redis = redisConnection();
 const app = createApp({
   adminToken: cfg.OIG_ADMIN_TOKEN,
   enqueueCollect,
+  apiQuota: createRedisQuota(redis, cfg.OIG_API_RATE_PER_MIN),
   // Same Redis-backed per-host politeness as the worker, so dry runs never out-pace collection.
   runtime: createRuntime(createRedisRateLimiter(redis)),
   syncSchedules: async () => { await getQueues(redis).maintenance.add('sync-schedules', {}); },

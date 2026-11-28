@@ -1,11 +1,24 @@
 # Tích hợp OIG vào hệ thống của tenant (EduOS, OGC, …)
 
+Hệ thống của tenant chỉ dùng **Consumer API `/v2`** và webhook. Hợp đồng (contract) được công bố tại `GET https://oig.eduos.vn/v2/openapi.json` (OpenAPI 3.1, sinh từ chính schema mà code dùng). Không phụ thuộc cấu trúc database của OIG; `/v1` dành cho console OIG và có thể đổi.
+
+| Endpoint | Mô tả |
+| --- | --- |
+| `GET /v2/me` | Tenant, quyền của key, giới hạn request |
+| `GET /v2/packs` | Pack tenant đang dùng |
+| `GET /v2/signals?pack=&status=verified,unverified&from=&to=&entity=&topic=&limit=&cursor=` | Danh sách, mới nhất trước; `from`/`to` là thời điểm sự kiện (ISO 8601); phân trang bằng `nextCursor` |
+| `GET /v2/signals/:id` | Signal + toàn bộ chuỗi bằng chứng: bài gốc, nguồn, lần thu thập (mã băm nội dung), quyết định policy |
+| `GET /v2/signals/changes?after=&limit=&pack=` | Nguồn thay đổi theo con trỏ |
+| `PATCH /v2/signals/:id` | `{status: verified \| rejected \| unverified, note}` (quyền `signals:write`) |
+
+Lỗi luôn có dạng `{"error": {"code": "...", "message": "..."}}`. Id của tenant khác trả `404` như id không tồn tại. Mỗi key có giới hạn request riêng (mặc định 300/phút): header `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`; vượt thì `429` kèm `Retry-After`.
+
 OIG đưa signal tới hệ thống của tenant bằng hai đường bổ sung cho nhau:
 
 | Đường | Khi nào dùng |
 | --- | --- |
 | **Webhook** (OIG đẩy) | Biết ngay khi có signal mới hoặc signal đổi trạng thái. |
-| **Nguồn thay đổi** `GET /v1/signals/changes` (tenant kéo) | Đọc bù những gì lỡ khi hệ thống nhận tạm ngừng; đồng bộ lần đầu. |
+| **Nguồn thay đổi** `GET /v2/signals/changes` (tenant kéo) | Đọc bù những gì lỡ khi hệ thống nhận tạm ngừng; đồng bộ lần đầu. |
 
 Cách làm khuyến nghị: nhận webhook để cập nhật tức thời, và chạy một job định kỳ (ví dụ 15 phút) đọc nguồn thay đổi từ con trỏ đã lưu. Cả hai đều idempotent theo `signal.id`, nên nhận trùng không sao.
 
@@ -34,15 +47,16 @@ Body:
   "data": {
     "signal": {
       "id": "…", "packId": "education", "type": "entity_update", "label": "SSIS công bố học phí…",
-      "score": 0.8, "status": "unverified", "statusNote": null, "payload": { "entity": "ssis", "topics": ["tuition"] },
-      "firstSeenAt": "…", "lastSeenAt": "…", "eventAt": "…", "occurrences": 1, "changeSeq": 1042
+      "score": 0.8, "status": "unverified", "statusNote": null, "statusChangedAt": null,
+      "firstSeenAt": "…", "lastSeenAt": "…", "eventAt": "…", "occurrences": 1, "changeSeq": 1042,
+      "payload": { "entity": "ssis", "topics": ["tuition"] }
     },
     "previousStatus": null
   }
 }
 ```
 
-Bằng chứng (bài gốc, nguồn, bản lưu) không nằm trong webhook; gọi `GET /v1/signals/:id` khi cần hiển thị.
+`data.signal` có đúng dạng `Signal` của `/v2`. Bằng chứng (bài gốc, nguồn, bản lưu) không nằm trong webhook; gọi `GET /v2/signals/:id` khi cần hiển thị.
 
 **Kiểm tra chữ ký** (bắt buộc; dùng raw body, không parse rồi stringify lại):
 ```ts
@@ -64,11 +78,11 @@ Bộ lọc mỗi webhook: loại sự kiện, chỉ một số Pack, chỉ signa
 ## 3. Nguồn thay đổi
 
 ```
-GET /v1/signals/changes?after=<con trỏ>&limit=100[&pack=education]
-→ { "data": [ { …signal, "change_seq": 1042 } ], "next": 1042, "hasMore": false }
+GET /v2/signals/changes?after=<con trỏ>&limit=100[&pack=education]
+→ { "data": [ { …signal, "changeSeq": 1042 } ], "next": 1042, "hasMore": false }
 ```
 Mỗi signal được tạo, đổi trạng thái, có thêm bằng chứng hoặc đổi nội dung sẽ xuất hiện lại với `change_seq` mới. Lưu `next` sau khi xử lý xong trang; gọi tiếp khi `hasMore` là `true`. Lần đầu dùng `after=0`.
 
 ## 4. Xác nhận / bác bỏ từ hệ thống của tenant
 
-`PATCH /v1/signals/:id { "status": "verified" | "rejected", "note": "…" }` hoặc `POST /v1/signals/bulk`. Thay đổi này cũng phát `signal.status_changed`, nên mọi hệ thống khác của tenant đều thấy.
+`PATCH /v2/signals/:id { "status": "verified" | "rejected", "note": "…" }`. Thay đổi này cũng phát `signal.status_changed`, nên mọi hệ thống khác của tenant đều thấy.

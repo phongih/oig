@@ -238,6 +238,7 @@ npm run oig -- llm-ping                               # kiểm tra kết nối A
 | `DATABASE_ADMIN_URL` | Role chủ sở hữu `oig_owner`, chỉ dùng cho migration |
 | `REDIS_URL` | Hàng đợi BullMQ và rate limit |
 | `OIG_ADMIN_TOKEN` | Token quản trị, chuỗi ngẫu nhiên ≥ 32 ký tự (chỉ nhận qua IAP tunnel) |
+| `OIG_API_RATE_PER_MIN` | Giới hạn request mỗi phút cho mỗi API key tenant (mặc định 300) |
 | `OIG_PUBLIC_URL` | URL public, ví dụ `https://oig.eduos.vn` (dùng để dựng redirect URI) |
 | `OIG_GOOGLE_CLIENT_ID`, `OIG_GOOGLE_CLIENT_SECRET` | OAuth client của Google cho đăng nhập quản trị |
 | `OIG_ADMIN_EMAILS` | Danh sách email quản trị, phân cách bằng dấu phẩy. Để trống thì tắt đăng nhập Google |
@@ -250,6 +251,8 @@ npm run oig -- llm-ping                               # kiểm tra kết nối A
 Mọi bí mật chỉ nằm trong `.env`, không commit, không in ra log.
 
 ## API
+
+**Hệ thống của tenant (EduOS, OGC) dùng Consumer API `/v2`** — hợp đồng ổn định, công bố tại `/v2/openapi.json`, xem [docs/integration.md](docs/integration.md). `/v1` bên dưới phục vụ console OIG.
 
 Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:read` và/hoặc `signals:write`. `/v1/admin/*` dùng phiên Google (cookie) hoặc admin token (chỉ qua IAP tunnel).
 
@@ -419,6 +422,18 @@ OIG_TEST_DATABASE_ADMIN_URL=postgres://oig_owner:...@localhost/oig_test npm test
 
 Integration test kiểm tra, trong số khác: chuỗi provenance, dedup khi thu thập lại, phiên bản mới khi nội dung đổi, **đọc/ghi chéo tenant bị RLS chặn**, robots chặn, redirect sang host lạ, evidence append-only, ngừng hoạt động tenant, nhập nguồn, vòng đời Pack khai báo, và chạy bộ đánh giá (kể cả không tính token vào tenant).
 
+## S5 – Consumer Integration & Intelligence Delivery
+
+| # | Tiêu chí | Cách đáp ứng | Test |
+| --- | --- | --- | --- |
+| 1 | API key độc lập cho EduOS và OGC | Mỗi hệ thống là một tenant, key riêng (nhãn, quyền, thu hồi riêng); thu hồi key này không ảnh hưởng key khác | AC1 |
+| 2 | Đọc signal theo Pack, thời gian, trạng thái | `GET /v2/signals?pack=&from=&to=&status=a,b` (+ `entity`, `topic`) | AC2 |
+| 3 | Provenance đầy đủ | `GET /v2/signals/:id`: bài gốc, nguồn, lần thu thập (mã băm), quyết định policy | AC3 |
+| 4 | Không đọc được dữ liệu tenant khác | RLS ở database; id của tenant khác trả 404, kể cả khi sửa | AC4 |
+| 5 | Phân trang và rate limit | Con trỏ opaque; quota theo key (Redis), header `RateLimit-*`, `429` + `Retry-After`; thêm giới hạn theo IP ở Nginx | AC5 |
+| 6 | Integration test với hai consumer | `test/integration/s5-consumers.test.ts`: EduOS (SNA) và OGC chỉ dùng HTTP | toàn bộ |
+| 7 | Consumer không cần biết database | DTO zod strict (`consumer-contract.ts`), OpenAPI sinh từ cùng schema; test chặn mọi khoá kiểu cột; payload webhook cùng dạng `Signal` | AC7 |
+
 ## Lộ trình
 
 | Giai đoạn | Trạng thái |
@@ -430,7 +445,7 @@ Integration test kiểm tra, trong số khác: chuỗi provenance, dedup khi thu
 | S4 Pack Referral | Đang chạy (Hacker News); Reddit chờ credential |
 | Pack 02 Giáo dục | Đang chạy thử cho SNA |
 | Nhập nguồn, ngành, bộ đánh giá, Pack khai báo | Xong |
-| S5 Tích hợp EduOS / OGC | Phía OIG xong (webhook, nguồn thay đổi, key tích hợp); phía OGC / EduOS hoãn theo quyết định của chủ dự án |
+| S5 Consumer Integration & Intelligence Delivery | Đạt phía OIG: Consumer API `/v2` + OpenAPI, quota theo key, 7 tiêu chí có test (`test/integration/s5-consumers.test.ts`); phần code trong EduOS / OGC hoãn theo quyết định của chủ dự án |
 | S6 Webhooks và cảnh báo | Xong (webhook ký HMAC, thử lại, lọc theo Pack / điểm; cảnh báo qua webhook) |
 | Nguồn gợi ý tự động | Xong |
 | Pack 03 Learning Market (OGC) | Xong (`learning-centers`); cần bộ đánh giá từ tin thật trước khi bật |

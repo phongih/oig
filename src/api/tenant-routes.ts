@@ -6,6 +6,7 @@ import { recordAudit } from '../core/store/audit.js';
 import { requireScope, requireTenant } from './auth.js';
 import { briefing } from './briefing.js';
 import { webhookRouter } from './webhook-routes.js';
+import { quotaMiddleware, type ApiQuota } from './api-quota.js';
 
 const listQuery = z.object({
   pack: z.string().optional(),
@@ -39,9 +40,10 @@ function decodeCursor(c: string): [string, string] | null {
 const signalColumns = `id, pack_id, pack_version, type, signal_key, label, score, payload, status, status_note,
   status_changed_at, first_seen_at, last_seen_at, occurrence_count, event_at`;
 
-export function tenantRouter(): Router {
+export function tenantRouter(quota?: ApiQuota): Router {
   const r = Router();
   r.use(requireTenant);
+  r.use(quotaMiddleware(quota));
 
   r.get('/me', async (req, res) => {
     const me = await withTenant(req.tenant!.tenantId, (tx) =>

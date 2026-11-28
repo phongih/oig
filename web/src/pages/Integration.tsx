@@ -152,7 +152,7 @@ export function Integration({ session, tenantId, packIds, onIssueKey }: { sessio
           <button className="btn btn-small" onClick={onIssueKey}>Cấp key tích hợp</button></div>
         <p className="muted small">Key tích hợp có quyền đọc, xử lý signal và tự quản lý webhook. Webhook báo ngay khi có thay đổi; nguồn thay đổi dưới đây để hệ thống đọc bù những gì đã lỡ (ví dụ khi máy chủ của tenant tạm ngừng).</p>
         <pre className="integ-code">{`# Đọc bù mọi thay đổi sau con trỏ đã lưu (lưu lại "next" cho lần sau)
-curl "https://oig.eduos.vn/v1/signals/changes?after=0&limit=100" \\
+curl "https://oig.eduos.vn/v2/signals/changes?after=0&limit=100" \\
   -H "authorization: Bearer <API key>"
 
 # Kiểm tra chữ ký webhook (Node.js)
