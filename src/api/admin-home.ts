@@ -23,7 +23,7 @@ function sourceHealth(s: { enabled: boolean; last_decision: string | null; last_
 }
 
 export async function adminHome() {
-  const [sources, tenants, usage, activity, defs, evals, sugg] = await Promise.all([
+  const [sources, tenants, usage, activity, defs, evals, sugg, hooks] = await Promise.all([
     db().query('SELECT * FROM oig_admin_source_overview()'),
     db().query('SELECT * FROM oig_admin_tenants()'),
     db().query('SELECT * FROM oig_admin_ai_usage()'),
@@ -31,7 +31,9 @@ export async function adminHome() {
     db().query(`SELECT id, status, manifest->>'name' AS name FROM pack_definitions`),
     db().query(`SELECT DISTINCT s.pack_id FROM eval_sets s JOIN eval_runs r ON r.set_id = s.id AND r.status = 'done'`),
     db().query(`SELECT count(*)::int AS n FROM source_suggestions WHERE status = 'pending'`),
+    db().query('SELECT * FROM oig_admin_webhook_health()'),
   ]);
+  const hookHealth = new Map(hooks.rows.map((h) => [h.tenant_id, h]));
 
   const health = { ok: 0, new: 0, paused: 0, config: 0, blocked: 0, http: 0 };
   const failing: { id: string; name: string; problem: string; reason: string | null; subscribers: number }[] = [];
@@ -80,6 +82,9 @@ export async function adminHome() {
     if (t.ai.share !== null && t.ai.share >= 1) todo.push({ tone: 'bad', text: `${t.name}: đã hết ngân sách AI tháng này`, href: `#/admin/tenants/${t.id}` });
     else if (t.ai.share !== null && t.ai.share >= 0.8) todo.push({ tone: 'warn', text: `${t.name}: đã dùng ${Math.round(t.ai.share * 100)}% ngân sách AI`, href: `#/admin/tenants/${t.id}` });
     const blocking = t.open.filter((c) => c.status === 'todo' && c.id !== 'signals');
+    const h = hookHealth.get(t.id);
+    if (h && Number(h.disabled)) todo.push({ tone: 'bad', text: `${t.name}: ${h.disabled} webhook đã tự tắt vì gửi lỗi liên tục`, href: `#/admin/tenants/${t.id}?tab=integration` });
+    else if (h && Number(h.failed_24h)) todo.push({ tone: 'warn', text: `${t.name}: ${h.failed_24h} lần gửi webhook thất bại trong 24 giờ`, href: `#/admin/tenants/${t.id}?tab=integration` });
     if (blocking.length) todo.push({ tone: 'warn', text: `${t.name}: ${blocking.map((c) => TODO_TEXT[c.id] ?? c.title.toLowerCase()).join(', ')}`, href: `#/admin/tenants/${t.id}` });
   }
   const pendingSuggestions = Number(sugg.rows[0]?.n ?? 0);

@@ -5,6 +5,7 @@ import { listPacks } from '../packs/index.js';
 import { recordAudit } from '../core/store/audit.js';
 import { requireScope, requireTenant } from './auth.js';
 import { briefing } from './briefing.js';
+import { webhookRouter } from './webhook-routes.js';
 
 const listQuery = z.object({
   pack: z.string().optional(),
@@ -159,6 +160,31 @@ export function tenantRouter(): Router {
     const last = page[page.length - 1];
     res.json({ data: page, nextCursor: rows.length > limit && last ? encodeCursor(last.first_seen_at, last.id) : null });
   });
+
+  /**
+   * Change feed for systems that poll instead of (or besides) receiving webhooks:
+   * every signal created or changed after `after`, oldest change first. Store `next`
+   * and pass it back; a signal can appear again when it changes again.
+   */
+  r.get('/signals/changes', requireScope('signals:read'), async (req, res) => {
+    const q = z.object({
+      after: z.coerce.number().int().min(0).default(0),
+      limit: z.coerce.number().int().min(1).max(500).default(100),
+      pack: z.string().max(60).optional(),
+    }).safeParse(req.query);
+    if (!q.success) return res.status(400).json({ error: 'invalid query' });
+    const { rows } = await withTenant(req.tenant!.tenantId, (tx) => tx.query(
+      `SELECT ${signalColumns}, change_seq FROM signals
+        WHERE change_seq > $1 AND ($3::text IS NULL OR pack_id = $3)
+        ORDER BY change_seq LIMIT $2`, [q.data.after, q.data.limit, q.data.pack ?? null]));
+    const next = rows.length ? Number(rows[rows.length - 1].change_seq) : q.data.after;
+    res.json({ data: rows.map((r) => ({ ...r, change_seq: Number(r.change_seq) })), next, hasMore: rows.length === q.data.limit });
+  });
+
+  r.use('/webhooks', requireScope('webhooks:manage'), webhookRouter({
+    tenant: (req) => req.tenant!.tenantId,
+    actor: (req) => `key:${req.tenant!.apiKeyId}`,
+  }));
 
   r.get('/signals/:id', async (req, res) => {
     if (!uuid.safeParse(req.params.id).success) return res.status(404).json({ error: 'not found' });

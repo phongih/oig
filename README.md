@@ -278,6 +278,13 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 | GET | `/v1/briefing?days=7` | Bản tin: câu tóm tắt (các đoạn cần tô vàng được đánh dấu), hàng chờ xác minh, theo đối tượng, tình trạng |
 | POST | `/v1/signals/bulk` | Xác nhận / bác bỏ nhiều signal (`ids`, `status`, `note`), mỗi signal một dòng audit |
 | PATCH | `/v1/signals/:id` | Xác minh: `unverified / verified / rejected / expired` (có audit) |
+| GET | `/v1/signals/changes?after=&limit=&pack=` | Nguồn thay đổi theo con trỏ (đọc bù, đồng bộ lần đầu) |
+| GET / POST | `/v1/webhooks` | Webhook của tenant (scope `webhooks:manage`); secret chỉ hiện một lần |
+| PATCH / DELETE | `/v1/webhooks/:id` | Sửa bộ lọc, bật / tắt, xoá |
+| POST | `/v1/webhooks/:id/test`, `/v1/webhooks/:id/rotate-secret` | Gửi thử (`ping`), đổi secret |
+| GET | `/v1/webhooks/deliveries` | Nhật ký gửi; `POST /v1/webhooks/deliveries/:id/redeliver` để gửi lại |
+
+Webhook ký HMAC-SHA256 (`OIG-Signature: t=…,v1=…`), thử lại 7 lần trong khoảng 45 giờ, tự tắt khi nhận `410` hoặc lỗi 50 lần liên tiếp. Hướng dẫn đầy đủ cho hệ thống nhận: [docs/integration.md](docs/integration.md). Quản trị quản lý cùng các webhook ở `/v1/admin/tenants/:id/webhooks` (tab **Tích hợp** của trang tenant).
 
 ### Quản trị: tenant
 
@@ -422,8 +429,9 @@ Integration test kiểm tra, trong số khác: chuỗi provenance, dedup khi thu
 | S4 Pack Referral | Đang chạy (Hacker News); Reddit chờ credential |
 | Pack 02 Giáo dục | Đang chạy thử cho SNA |
 | Nhập nguồn, ngành, bộ đánh giá, Pack khai báo | Xong |
-| S5 Tích hợp EduOS / OGC | Chưa làm |
-| S6 Webhooks và cảnh báo | Chưa làm (đã có console) |
+| S5 Tích hợp EduOS / OGC | Phía OIG xong (webhook, nguồn thay đổi, key tích hợp); phía OGC / EduOS đang làm |
+| S6 Webhooks và cảnh báo | Xong (webhook ký HMAC, thử lại, lọc theo Pack / điểm; cảnh báo qua webhook) |
+| Nguồn gợi ý tự động | Xong |
 | Pack 03 Learning Market (OGC) | Chưa làm |
 
 Việc tiếp theo, theo thứ tự (cần bộ đánh giá trước):

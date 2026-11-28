@@ -691,3 +691,18 @@ kbd { font: inherit; font-size: .78em; padding: 0 .35em; border: 1px solid var(-
 .sugg-wide { grid-column: 1 / -1; }
 .sugg-form-actions { display: flex; gap: 8px; }
 @media (max-width: 760px) { .sugg-main { grid-template-columns: 1fr; } .sugg-form { grid-template-columns: 1fr; } }
+.integ { max-width: 980px; margin-bottom: 32px; }
+.integ-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1.5px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px; }
+.integ-head h2 { margin: 0; font-size: 17px; }
+.integ-list { list-style: none; margin: 0; padding: 0; }
+.integ-list > li { display: grid; grid-template-columns: 1rem 1fr auto; gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.integ-list .ready-mark { margin-top: 5px; }
+.integ-list .row-sub { display: block; margin-top: 2px; }
+.integ-list code { font-size: 12.5px; }
+.integ-form { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.integ-checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.integ-checks legend { padding: 0; margin-bottom: 4px; }
+.integ-checks label { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); }
+.integ-code { background: var(--ink); color: #e8efe9; padding: 14px 16px; border-radius: 8px; font-size: 12.5px; overflow-x: auto; line-height: 1.55; }
+.text-bad { color: var(--rejected); }
+.text-warn { color: #8a5a12; }

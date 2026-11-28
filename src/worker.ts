@@ -11,6 +11,7 @@ import { providerFromEnv } from './core/llm/registry.js';
 import { config } from './lib/config.js';
 import { loadDeclaredPacks, refreshDeclaredPacks } from './packs/declarative/store.js';
 import { runDiscovery } from './core/discovery/run.js';
+import { dispatchDue, senderFrom } from './core/webhooks/deliver.js';
 import { discoverFeeds, probeSource } from './core/engine/probe.js';
 import {
   closeQueues, getQueues, QUEUE_COLLECT, QUEUE_MAINTENANCE, QUEUE_PROCESS, redisConnection, scheduleIdFor,
@@ -24,6 +25,18 @@ const llm = providerFromEnv(config());
 // Declarative packs live in the database: load now, then pick up imports/activations every minute.
 logger.info({ packs: await loadDeclaredPacks() }, 'declarative packs loaded');
 const packReload = setInterval(() => void refreshDeclaredPacks(0), 60_000);
+
+// Webhooks: send due deliveries every few seconds (outbox rows are written by a trigger on signals).
+const sendWebhook = senderFrom(rt.raw);
+let dispatching = false;
+const webhookLoop = setInterval(() => {
+  if (dispatching) return;
+  dispatching = true;
+  dispatchDue(sendWebhook)
+    .then((c) => { if (c.delivered || c.retry || c.failed) logger.info(c, 'webhooks dispatched'); })
+    .catch((err) => logger.error({ err }, 'webhook dispatch failed'))
+    .finally(() => { dispatching = false; });
+}, 5_000);
 
 /** Make the BullMQ schedulers match the set of enabled, subscribed sources. */
 export async function syncSchedules(): Promise<{ active: number; removed: number }> {
@@ -108,6 +121,7 @@ logger.info(await syncSchedules(), 'OIG worker started');
 async function shutdown(signal: string) {
   logger.info({ signal }, 'worker shutting down');
   clearInterval(packReload);
+  clearInterval(webhookLoop);
   await Promise.all([collectWorker.close(), processWorker.close(), maintenanceWorker.close()]);
   await closeQueues();
   await connection.quit();

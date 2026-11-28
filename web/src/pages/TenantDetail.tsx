@@ -6,6 +6,7 @@ import { clean, PackConfigFields } from '../packConfig';
 import { Loading, Notice } from '../ui';
 import { confirmDialog } from '../dialog';
 import { editBudget } from '../tenantActions';
+import { Integration } from './Integration';
 import type { Catalog } from './SourceNew';
 
 interface Detail {
@@ -63,7 +64,10 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
   const [addPack, setAddPack] = useState('education');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickedSubs, setPickedSubs] = useState<Set<string>>(new Set());
-  const [tab, setTab] = useState<'overview' | 'sources' | 'config' | 'keys'>('overview');
+  const [tab, setTab] = useState<TabId>(() => {
+    const q = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
+    return (TABS.some((x) => x.id === q) ? q : 'overview') as TabId;
+  });
   const [showAllPacks, setShowAllPacks] = useState(false);
 
   const say = (text: string, ok = true) => setMsg({ ok, text });
@@ -88,6 +92,10 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
     if (!ok) return;
     try { await api(session, `/v1/admin/tenants/${id}`, { method: 'PATCH', body: { status } }); say(status === 'suspended' ? 'Đã ngừng hoạt động tenant.' : 'Đã kích hoạt lại tenant.'); reload(); }
     catch (e) { say((e as Error).message, false); }
+  }
+  async function issueIntegration() {
+    const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${id}/api-keys`, { method: 'POST', body: { label: 'tích hợp', scopes: ['signals:read', 'signals:write', 'webhooks:manage'] } });
+    setNewKey(r.apiKey); say('Đã cấp key tích hợp.'); reload();
   }
   async function issue() {
     const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${id}/api-keys`, { method: 'POST', body: { label: 'console', scopes: ['signals:read', 'signals:write'] } });
@@ -174,6 +182,11 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
             default: return null;
           }
         }} />
+      )}
+
+      {tab === 'integration' && (
+        <Integration session={session} tenantId={id} onIssueKey={issueIntegration}
+          packIds={[...new Set(data.subscriptions.map((x) => x.pack_id))]} />
       )}
 
       {tab === 'config' && (
@@ -266,7 +279,7 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
             {data.keys.map((k) => (
               <tr key={k.key_prefix} className={k.revoked_at ? 'muted' : ''}>
                 <td>oig_{k.key_prefix}_…<span className="row-sub">{k.label || 'không nhãn'}</span></td>
-                <td data-label="Quyền">{k.scopes.includes('signals:write') ? 'Đọc và xử lý' : 'Chỉ đọc'}</td>
+                <td data-label="Quyền">{k.scopes.includes('webhooks:manage') ? 'Tích hợp (đọc, xử lý, webhook)' : k.scopes.includes('signals:write') ? 'Đọc và xử lý' : 'Chỉ đọc'}</td>
                 <td data-label="Tạo" className="nowrap">{when(k.created_at)}</td>
                 <td data-label="Dùng gần nhất" className="nowrap">{k.revoked_at ? `Thu hồi ${ago(k.revoked_at)}` : ago(k.last_used_at)}</td>
                 <td className="row-actions">{!k.revoked_at && <button className="btn btn-small btn-quiet" onClick={() => revoke(k.key_prefix)}>Thu hồi</button>}</td>
@@ -286,8 +299,9 @@ const MARK = { ok: 'Xong', warn: 'Cần xem', todo: 'Chưa có' } as const;
 type Check = NonNullable<Detail['readiness']>[number];
 const TABS = [
   { id: 'overview', label: 'Tổng quan' }, { id: 'sources', label: 'Nguồn' },
-  { id: 'config', label: 'Đối tượng theo dõi' }, { id: 'keys', label: 'API key' },
+  { id: 'config', label: 'Đối tượng theo dõi' }, { id: 'keys', label: 'API key' }, { id: 'integration', label: 'Tích hợp' },
 ] as const;
+type TabId = (typeof TABS)[number]['id'];
 
 /** What still stands between this tenant and useful signals, each with the action that fixes it. */
 function Readiness({ checks, action }: { checks: Check[]; action: (c: Check) => { label: string; run: () => void } | null }) {

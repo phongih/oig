@@ -15,6 +15,7 @@ import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
 import { packRouter } from './pack-routes.js';
 import { suggestionRouter } from './suggestion-routes.js';
+import { webhookRouter } from './webhook-routes.js';
 import { onboardingRouter, tenantReadiness } from './onboarding.js';
 import { adminHome } from './admin-home.js';
 import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
@@ -33,7 +34,7 @@ const subscriptionBody = z.object({
 
 const keyBody = z.object({
   label: z.string().max(200).default(''),
-  scopes: z.array(z.enum(['signals:read', 'signals:write'])).min(1).default(['signals:read']),
+  scopes: z.array(z.enum(['signals:read', 'signals:write', 'webhooks:manage'])).min(1).default(['signals:read']),
 });
 
 const draftSchema = z.object({
@@ -526,6 +527,10 @@ export function adminRouter(opts: AppOptions): Router {
   r.use('/eval', evalRouter(opts));
   r.use('/packs', packRouter(opts));
   r.use('/suggestions', suggestionRouter(opts));
+  r.use('/tenants/:tid/webhooks', webhookRouter({
+    tenant: (req) => (z.uuid().safeParse(req.params.tid).success ? String(req.params.tid) : null),
+    actor: actorOf,
+  }));
   r.use('/onboarding', onboardingRouter(opts));
 
   return r;
