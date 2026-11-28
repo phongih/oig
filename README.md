@@ -106,6 +106,8 @@ Pack quyết định một tài liệu có ý nghĩa gì với một lĩnh vực
 | `ecommerce-retail` | Khai báo (file) | Thương mại điện tử và bán lẻ: phí sàn, thuế, khuyến mãi, hàng giả. |
 | `tourism-hospitality` | Khai báo (file) | Du lịch và khách sạn: lượng khách, giá vé/phòng, đường bay, thị thực. |
 | `expat-recruitment` | Khai báo (file) | Tuyển giáo viên nước ngoài cho trường: vị trí đối thủ tuyển, lương và phúc lợi, giấy phép lao động, visa; không lập hồ sơ cá nhân, loại bài đăng tìm việc. |
+| `vn-university-scholarships` | Khai báo (file) | Học bổng đại học Việt Nam: loại, giá trị, hạn nộp, xét tuyển bằng IB/chứng chỉ quốc tế. |
+| `us-university-scholarships` | Khai báo (file) | Học bổng du học Mỹ: need-based, merit, need-blind/need-aware cho học sinh quốc tế, hạn nộp, bài thi, visa F-1. |
 | `finance-banking` | Khai báo (file) | Tài chính và ngân hàng: lãi suất, tín dụng, tỷ giá, quy định; không khuyến nghị đầu tư. |
 
 Các file Pack khai báo nằm trong thư mục `packs/`; nhập qua Quản trị → Pack → Nhập Pack.

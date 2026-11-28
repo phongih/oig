@@ -1,0 +1,302 @@
+{
+  "format": "oig.pack/v1",
+  "id": "vn-university-scholarships",
+  "version": "1.0.0",
+  "name": "Học bổng đại học Việt Nam",
+  "description": "Học bổng và hỗ trợ tài chính của các trường đại học tại Việt Nam: loại học bổng, giá trị, điều kiện, hạn nộp, và chính sách xét tuyển bằng IB hay chứng chỉ quốc tế. Dùng cho tư vấn hướng nghiệp.",
+  "sector": "Giáo dục",
+  "entityLabel": "Trường đại học",
+  "entities": [
+    {
+      "name": "Đại học Quốc gia Hà Nội",
+      "domains": [
+        "vnu.edu.vn"
+      ],
+      "aliases": [
+        "ĐHQGHN",
+        "VNU"
+      ]
+    },
+    {
+      "name": "Đại học Quốc gia TP.HCM",
+      "domains": [
+        "vnuhcm.edu.vn"
+      ],
+      "aliases": [
+        "ĐHQG-HCM",
+        "VNU-HCM"
+      ]
+    },
+    {
+      "name": "Đại học Bách khoa Hà Nội",
+      "domains": [
+        "hust.edu.vn"
+      ],
+      "aliases": [
+        "Bách khoa Hà Nội",
+        "HUST"
+      ]
+    },
+    {
+      "name": "Đại học Kinh tế Quốc dân",
+      "domains": [
+        "neu.edu.vn"
+      ],
+      "aliases": [
+        "NEU"
+      ]
+    },
+    {
+      "name": "Đại học Ngoại thương",
+      "domains": [
+        "ftu.edu.vn"
+      ],
+      "aliases": [
+        "FTU"
+      ]
+    },
+    {
+      "name": "Đại học Kinh tế TP.HCM",
+      "domains": [
+        "ueh.edu.vn"
+      ],
+      "aliases": [
+        "UEH"
+      ]
+    },
+    {
+      "name": "RMIT Việt Nam",
+      "domains": [
+        "rmit.edu.vn"
+      ],
+      "aliases": [
+        "Đại học RMIT",
+        "RMIT University Vietnam"
+      ]
+    },
+    {
+      "name": "Đại học Fulbright Việt Nam",
+      "domains": [
+        "fulbright.edu.vn"
+      ],
+      "aliases": [
+        "Fulbright University Vietnam"
+      ]
+    },
+    {
+      "name": "VinUni",
+      "domains": [
+        "vinuni.edu.vn"
+      ],
+      "aliases": [
+        "Đại học VinUni",
+        "VinUniversity"
+      ]
+    },
+    {
+      "name": "Đại học FPT",
+      "aliases": [
+        "FPT University"
+      ]
+    },
+    {
+      "name": "Đại học Anh Quốc Việt Nam",
+      "domains": [
+        "buv.edu.vn"
+      ],
+      "aliases": [
+        "BUV",
+        "British University Vietnam"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "các trường đại học",
+      "trường đại học trong nước",
+      "tuyển sinh đại học",
+      "học bổng đại học",
+      "đại học Việt Nam"
+    ],
+    "topics": [
+      "merit",
+      "need_based",
+      "full",
+      "deadline",
+      "international_cert",
+      "policy"
+    ]
+  },
+  "topics": [
+    {
+      "id": "merit",
+      "label": "Học bổng tài năng / thành tích",
+      "keywords": [
+        "học bổng tài năng",
+        "học bổng xuất sắc",
+        "học bổng khuyến khích",
+        "học bổng thủ khoa",
+        "học bổng đầu vào",
+        "merit scholarship"
+      ]
+    },
+    {
+      "id": "need_based",
+      "label": "Hỗ trợ tài chính",
+      "keywords": [
+        "hỗ trợ tài chính",
+        "hoàn cảnh khó khăn",
+        "học bổng vượt khó",
+        "vay vốn sinh viên",
+        "miễn giảm học phí",
+        "financial aid"
+      ]
+    },
+    {
+      "id": "full",
+      "label": "Học bổng toàn phần / giá trị lớn",
+      "keywords": [
+        "học bổng toàn phần",
+        "100% học phí",
+        "toàn bộ học phí",
+        "sinh hoạt phí",
+        "full scholarship",
+        "trị giá"
+      ]
+    },
+    {
+      "id": "deadline",
+      "label": "Hạn nộp / Lịch xét",
+      "keywords": [
+        "hạn nộp",
+        "hạn chót",
+        "nộp hồ sơ",
+        "lịch xét học bổng",
+        "vòng phỏng vấn",
+        "mở đơn",
+        "deadline"
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Điều kiện / Tiêu chí",
+      "keywords": [
+        "điều kiện",
+        "tiêu chí",
+        "GPA",
+        "điểm trung bình",
+        "IELTS",
+        "bài luận",
+        "phỏng vấn",
+        "hoạt động ngoại khóa"
+      ]
+    },
+    {
+      "id": "international_cert",
+      "label": "Xét tuyển bằng IB / chứng chỉ quốc tế",
+      "keywords": [
+        "IB",
+        "IB Diploma",
+        "tú tài quốc tế",
+        "SAT",
+        "A-Level",
+        "chứng chỉ quốc tế",
+        "xét tuyển thẳng",
+        "xét tuyển kết hợp"
+      ],
+      "hint": "Liên quan trực tiếp tới học sinh chương trình IB"
+    },
+    {
+      "id": "tuition",
+      "label": "Học phí",
+      "keywords": [
+        "học phí",
+        "mức học phí",
+        "tăng học phí",
+        "học phí năm học"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Chính sách / Quy chế",
+      "keywords": [
+        "quy chế tuyển sinh",
+        "Bộ Giáo dục",
+        "phương thức tuyển sinh",
+        "đề án tuyển sinh",
+        "quy định mới",
+        "chính sách học bổng"
+      ]
+    },
+    {
+      "id": "sponsors",
+      "label": "Quỹ / Nhà tài trợ",
+      "keywords": [
+        "quỹ học bổng",
+        "nhà tài trợ",
+        "doanh nghiệp tài trợ",
+        "học bổng doanh nghiệp",
+        "tài trợ học bổng"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "học bổng",
+      "scholarship",
+      "hỗ trợ tài chính",
+      "miễn giảm học phí",
+      "financial aid",
+      "xét tuyển",
+      "tuyển sinh đại học"
+    ],
+    "exclude": [
+      "cam kết đậu học bổng",
+      "cam kết visa",
+      "tư vấn du học miễn phí",
+      "dịch vụ du học trọn gói",
+      "săn học bổng 100%",
+      "du học Mỹ",
+      "du học Úc",
+      "du học Anh",
+      "du học Canada",
+      "du học Nhật",
+      "du học Hàn",
+      "học bổng du học"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng giá trị học bổng",
+      "mở rộng",
+      "nhiều suất",
+      "hấp dẫn"
+    ],
+    "negative": [
+      "cắt giảm",
+      "dừng cấp",
+      "giảm suất",
+      "tăng học phí",
+      "sai phạm"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn hỗ trợ bộ phận tư vấn hướng nghiệp của một trường quốc tế chương trình IB tại Việt Nam, theo dõi học bổng và hỗ trợ tài chính của các trường đại học trong nước. Ghi nhận: loại học bổng, giá trị (giữ nguyên con số), số suất, điều kiện, hạn nộp, và đặc biệt chính sách xét tuyển hay học bổng dành cho học sinh có IB Diploma, SAT, A-Level hay chứng chỉ quốc tế. Không ghi tên, ảnh hay thông tin cá nhân của học sinh, sinh viên (kể cả người nhận học bổng hay thủ khoa); chỉ ghi nhận ở cấp trường, chương trình và chính sách. Quảng cáo dịch vụ tư vấn thì relevant=false.",
+    "importance": "3: học bổng toàn phần hay giá trị lớn mới công bố, hạn nộp sắp tới, thay đổi chính sách xét tuyển bằng IB hay chứng chỉ quốc tế; 2: công bố học bổng thường niên, thay đổi học phí; 1: tin lễ trao học bổng đã diễn ra."
+  },
+  "expireUnverifiedAfterHours": 2160,
+  "sources": [
+    {
+      "name": "VnExpress Giáo dục",
+      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

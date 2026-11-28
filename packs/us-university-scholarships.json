@@ -1,0 +1,291 @@
+{
+  "format": "oig.pack/v1",
+  "id": "us-university-scholarships",
+  "version": "1.0.0",
+  "name": "Học bổng du học Mỹ",
+  "description": "Học bổng và hỗ trợ tài chính của đại học Mỹ cho học sinh quốc tế: need-based, merit, chính sách need-blind/need-aware, hạn nộp, yêu cầu bài thi, chi phí, visa F-1 và các chương trình như Fulbright, EducationUSA. Dùng cho tư vấn hướng nghiệp.",
+  "sector": "Giáo dục",
+  "entityLabel": "Trường / Chương trình",
+  "entities": [
+    {
+      "name": "Harvard University",
+      "domains": [
+        "harvard.edu"
+      ],
+      "aliases": [
+        "Harvard"
+      ]
+    },
+    {
+      "name": "MIT",
+      "domains": [
+        "mit.edu"
+      ],
+      "aliases": [
+        "Massachusetts Institute of Technology"
+      ]
+    },
+    {
+      "name": "Stanford University",
+      "domains": [
+        "stanford.edu"
+      ],
+      "aliases": [
+        "Stanford"
+      ]
+    },
+    {
+      "name": "Yale University",
+      "domains": [
+        "yale.edu"
+      ],
+      "aliases": [
+        "Yale"
+      ]
+    },
+    {
+      "name": "Princeton University",
+      "domains": [
+        "princeton.edu"
+      ],
+      "aliases": [
+        "Princeton"
+      ]
+    },
+    {
+      "name": "Amherst College",
+      "domains": [
+        "amherst.edu"
+      ],
+      "aliases": [
+        "Amherst"
+      ]
+    },
+    {
+      "name": "Chương trình Fulbright",
+      "aliases": [
+        "Fulbright Program",
+        "học bổng Fulbright",
+        "Fulbright Foreign Student Program"
+      ]
+    },
+    {
+      "name": "EducationUSA"
+    },
+    {
+      "name": "Common App",
+      "domains": [
+        "commonapp.org"
+      ],
+      "aliases": [
+        "Common Application"
+      ]
+    },
+    {
+      "name": "College Board",
+      "domains": [
+        "collegeboard.org"
+      ],
+      "aliases": [
+        "CSS Profile"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "du học Mỹ",
+      "đại học Mỹ",
+      "trường Mỹ",
+      "US colleges",
+      "US universities",
+      "American universities",
+      "học bổng Mỹ",
+      "international students"
+    ],
+    "topics": [
+      "need_based",
+      "merit",
+      "aid_policy",
+      "deadlines",
+      "testing",
+      "visa",
+      "costs"
+    ]
+  },
+  "topics": [
+    {
+      "id": "need_based",
+      "label": "Hỗ trợ tài chính theo nhu cầu",
+      "keywords": [
+        "need-based aid",
+        "need-based",
+        "financial aid",
+        "meets full demonstrated need",
+        "full need",
+        "hỗ trợ tài chính",
+        "CSS Profile"
+      ]
+    },
+    {
+      "id": "merit",
+      "label": "Học bổng thành tích",
+      "keywords": [
+        "merit scholarship",
+        "merit-based",
+        "merit aid",
+        "presidential scholarship",
+        "học bổng thành tích",
+        "học bổng tài năng"
+      ]
+    },
+    {
+      "id": "aid_policy",
+      "label": "Chính sách cho học sinh quốc tế",
+      "keywords": [
+        "need-blind",
+        "need-aware",
+        "international students",
+        "học sinh quốc tế",
+        "du học sinh quốc tế",
+        "aid for international students"
+      ],
+      "hint": "Thay đổi chính sách need-blind/need-aware là thông tin quan trọng"
+    },
+    {
+      "id": "deadlines",
+      "label": "Hạn nộp hồ sơ",
+      "keywords": [
+        "Early Decision",
+        "Early Action",
+        "Regular Decision",
+        "deadline",
+        "hạn nộp",
+        "application opens",
+        "mùa nộp hồ sơ"
+      ]
+    },
+    {
+      "id": "testing",
+      "label": "Yêu cầu bài thi",
+      "keywords": [
+        "SAT",
+        "ACT",
+        "test-optional",
+        "test-required",
+        "TOEFL",
+        "IELTS",
+        "Duolingo English Test",
+        "điểm SAT"
+      ]
+    },
+    {
+      "id": "visa",
+      "label": "Visa / Nhập cư",
+      "keywords": [
+        "F-1",
+        "student visa",
+        "visa du học",
+        "phỏng vấn visa",
+        "SEVIS",
+        "OPT",
+        "Đại sứ quán Mỹ",
+        "Lãnh sự quán Mỹ"
+      ]
+    },
+    {
+      "id": "costs",
+      "label": "Chi phí",
+      "keywords": [
+        "tuition",
+        "cost of attendance",
+        "học phí",
+        "chi phí du học",
+        "sinh hoạt phí",
+        "room and board"
+      ]
+    },
+    {
+      "id": "programs",
+      "label": "Chương trình / Sự kiện",
+      "keywords": [
+        "exchange program",
+        "chương trình trao đổi",
+        "summer program",
+        "hội thảo du học",
+        "college fair",
+        "virtual info session"
+      ]
+    },
+    {
+      "id": "admissions_stats",
+      "label": "Kết quả tuyển sinh",
+      "keywords": [
+        "acceptance rate",
+        "admission rate",
+        "tỷ lệ trúng tuyển",
+        "admitted students",
+        "kết quả tuyển sinh",
+        "waitlist"
+      ]
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "học bổng",
+      "scholarship",
+      "financial aid",
+      "hỗ trợ tài chính",
+      "du học",
+      "study abroad",
+      "admission",
+      "admissions",
+      "tuyển sinh",
+      "visa du học",
+      "student visa",
+      "F-1"
+    ],
+    "exclude": [
+      "cam kết đậu học bổng",
+      "cam kết visa",
+      "tư vấn du học miễn phí",
+      "dịch vụ du học trọn gói",
+      "săn học bổng 100%"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "tăng hỗ trợ",
+      "need-blind",
+      "mở rộng",
+      "miễn học phí",
+      "generous"
+    ],
+    "negative": [
+      "cắt giảm",
+      "need-aware",
+      "từ chối visa",
+      "tạm dừng",
+      "giảm hỗ trợ",
+      "hạn chế"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn hỗ trợ bộ phận tư vấn hướng nghiệp của một trường quốc tế chương trình IB tại Việt Nam, theo dõi học bổng và hỗ trợ tài chính của đại học Mỹ cho học sinh quốc tế. Ghi nhận: loại hỗ trợ (need-based, merit), chính sách need-blind hay need-aware với học sinh quốc tế, giá trị và điều kiện, hạn nộp (Early Decision, Early Action, Regular Decision), yêu cầu bài thi, chi phí, thay đổi về visa F-1. Phân biệt rõ thông tin áp dụng cho học sinh quốc tế với thông tin chỉ dành cho công dân Mỹ. Không ghi tên, ảnh hay thông tin cá nhân của học sinh, sinh viên (kể cả người nhận học bổng hay thủ khoa); chỉ ghi nhận ở cấp trường, chương trình và chính sách. Quảng cáo dịch vụ tư vấn du học thì relevant=false.",
+    "importance": "3: trường thay đổi chính sách hỗ trợ cho học sinh quốc tế (need-blind, need-aware, full need), chính sách visa du học mới, học bổng toàn phần mới, thay đổi yêu cầu bài thi; 2: hạn nộp, chương trình và sự kiện, số liệu tuyển sinh; 1: bình luận, kinh nghiệm."
+  },
+  "expireUnverifiedAfterHours": 2160,
+  "sources": [
+    {
+      "name": "VnExpress Giáo dục",
+      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}
