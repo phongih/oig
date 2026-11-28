@@ -44,8 +44,12 @@ export function AdminSources({ session }: { session: Session }) {
   if (error) return <Notice kind="error">{error}</Notice>;
   return (
     <>
-      <PageHead title="Nguồn"><button className="btn" onClick={reload}>Tải lại</button></PageHead>
+      <PageHead title="Nguồn">
+        <button className="btn" onClick={reload}>Tải lại</button>
+        <a className="btn btn-primary" href="#/admin/sources/new">Thêm nguồn</a>
+      </PageHead>
       {msg && <Notice>{msg}</Notice>}
+      {data?.data.length === 0 && <Notice>Chưa có nguồn nào. Bấm Thêm nguồn để bắt đầu.</Notice>}
       <table className="rows">
         <thead><tr><th>Nguồn</th><th>Tình trạng</th><th className="num">Tài liệu</th><th className="num">Tenant</th><th>Gần nhất</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
         <tbody>
@@ -53,7 +57,7 @@ export function AdminSources({ session }: { session: Session }) {
             const h = health(s);
             return (
               <tr key={s.id}>
-                <td><span className="row-title">{s.name}</span><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
+                <td><a className="row-title" href={`#/admin/sources/${s.id}`}>{s.name}</a><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
                 <td data-label="Tình trạng"><span className={`health health-${h.tone}`}>{h.text}</span>{s.last_reason && h.tone !== 'ok' && <span className="row-sub">{s.last_reason}</span>}</td>
                 <td data-label="Tài liệu" className="num">{Number(s.documents)}</td>
                 <td data-label="Tenant" className="num">{Number(s.subscribers)}</td>

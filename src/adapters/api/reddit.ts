@@ -48,8 +48,9 @@ export const redditProvider: ApiProvider = {
   id: 'reddit',
   requiredCategory: 'authorized',
   async fetch(source, ctx, env) {
-    const ua = env.REDDIT_USER_AGENT;
-    if (!ua) throw new ConfigError('REDDIT_USER_AGENT is required (format: "server:oig:0.1 (by /u/yourname)")');
+    const missing = ['REDDIT_CLIENT_ID', 'REDDIT_CLIENT_SECRET', 'REDDIT_USER_AGENT'].filter((v) => !env[v]);
+    if (missing.length) throw new ConfigError(`missing ${missing.join(', ')} (REDDIT_USER_AGENT format: "server:oig:0.1 (by /u/yourname)")`);
+    const ua = env.REDDIT_USER_AGENT!;
     const token = await accessToken(source, ctx, env, ua);
     return ctx.fetch(source.url, { accept: 'application/json', headers: { authorization: `Bearer ${token}`, 'user-agent': ua } });
   },

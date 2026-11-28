@@ -13,6 +13,25 @@ Giao diện web (React + TypeScript, thư mục `web/`), do Nginx của OIG ph�
 - **Tenant** (đăng nhập bằng API key): tổng quan, danh sách signal (lọc theo trạng thái và tuổi bài đăng), xác minh kèm ghi chú, **chuỗi bằng chứng** của từng lần xuất hiện (nguồn → bài đăng → lần thu thập kèm hash → quyết định policy), nguồn đang theo dõi, usage AI.
 - **Quản trị** (đăng nhập bằng admin token): tình trạng từng nguồn (hoạt động, bị chặn, thiếu cấu hình) kèm nút thu thập ngay và tạm dừng; tenant (tạo, cấp hoặc thu hồi key, ngân sách AI); audit hệ thống.
 
+### Tự thêm và quản trị nguồn
+
+Admin thêm nguồn ngay trên console, theo mẫu:
+
+| Mẫu | Admin chỉ cần nhập |
+| --- | --- |
+| Feed RSS hoặc Atom | địa chỉ feed |
+| Website (tự tìm feed) | địa chỉ website. OIG đọc các `<link rel="alternate">` của trang (hoặc thử `/feed/`, `/rss.xml`), rồi liệt kê các feed **cùng host** để chọn |
+| Trang web (theo dõi thay đổi) | địa chỉ trang, CSS selector (không bắt buộc) |
+| Subreddit / Tìm kiếm Reddit | tên subreddit hoặc cụm từ (cần credential Reddit) |
+| Tìm kiếm Hacker News | cụm từ |
+| Tìm kiếm GitHub | cụm từ (cần `GITHUB_TOKEN`) |
+
+- **Chạy thử trước khi lưu:** OIG cho xem quyết định của policy, HTTP status và 5 mục mẫu. Lần chạy thử đi qua đầy đủ governance (robots, allowlist, network guard, chờ đến lượt theo rate limit) và chỉ ghi audit, **không ghi evidence hay document**. Nguồn bị policy từ chối thì không lưu được.
+- **Trang chi tiết nguồn:** sửa tên, chu kỳ, khoảng cách giữa các request, thời hạn giữ nội dung gốc, ghi chú điều khoản, CSS selector; gắn hoặc gỡ tenant kèm cấu hình Pack; xem lịch sử thu thập, quyết định policy gần đây và tài liệu mới nhất.
+- **Không sửa được:** URL, loại và nhóm nguồn (để chuỗi bằng chứng không bị lẫn), và provider của nguồn API.
+- **Credential vẫn chỉ nằm trong `.env`.** Console chỉ cho biết provider nào đã đủ biến môi trường, không bao giờ hiển thị giá trị.
+- Thêm mẫu mới = thêm một mục trong `src/core/engine/templates.ts`. Console tự hiển thị, không cần sửa giao diện.
+
 Key chỉ được giữ trong `sessionStorage` của tab. Font được tự host; console không gửi request nào ra bên thứ ba và chạy dưới CSP `default-src 'self'`.
 
 **Truy cập từ máy của bạn** (OIG chỉ nghe ở localhost của VM):
@@ -130,7 +149,13 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | PUT | `/v1/admin/tenants/:id/llm-budget` | admin | Đặt ngân sách token LLM/tháng (0 = tắt) |
 | GET | `/v1/admin/tenants` | admin | Danh sách tenant (chỉ gồm số đếm) |
 | GET | `/v1/admin/sources` | admin | Nguồn kèm tình trạng, quyết định gần nhất |
-| PATCH | `/v1/admin/sources/:id` | admin | Bật/tạm dừng, đổi chu kỳ |
+| GET | `/v1/admin/sources/:id` | admin | Chi tiết nguồn: tenant, lịch sử thu thập, quyết định, tài liệu |
+| PATCH | `/v1/admin/sources/:id` | admin | Sửa tên, chu kỳ, retention, ghi chú điều khoản, config; bật/tạm dừng |
+| GET | `/v1/admin/catalog` | admin | Mẫu nguồn, Domain Pack, tình trạng credential |
+| POST | `/v1/admin/templates/:id/draft` | admin | Tạo bản nháp nguồn từ mẫu |
+| POST | `/v1/admin/discover` | admin | Tìm feed của một website |
+| POST | `/v1/admin/probe` | admin | Chạy thử một bản nháp (không ghi evidence) |
+| DELETE | `/v1/admin/tenants/:id/subscriptions/:sourceId/:packId` | admin | Gỡ nguồn khỏi tenant |
 | POST | `/v1/admin/sources` | admin | Đăng ký nguồn |
 | POST | `/v1/admin/tenants/:id/subscriptions` | admin | Gắn nguồn + pack cho tenant |
 | POST | `/v1/admin/sources/:id/collect` | admin | Đưa vào hàng đợi thu thập |

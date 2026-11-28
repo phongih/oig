@@ -4,7 +4,18 @@ import { logger } from '../lib/logger.js';
 import { adminRouter } from './admin-routes.js';
 import { tenantRouter } from './tenant-routes.js';
 
-export function createApp(opts: { adminToken: string | undefined; enqueueCollect: (sourceId: string) => Promise<string> }) {
+import type { Runtime } from '../core/runtime.js';
+
+export interface AppOptions {
+  adminToken: string | undefined;
+  enqueueCollect: (sourceId: string) => Promise<string>;
+  /** Policy-governed fetch runtime for discovery and dry runs. */
+  runtime?: Runtime;
+  /** Ask the worker to resync collection schedules now (after source/subscription changes). */
+  syncSchedules?: () => Promise<void>;
+}
+
+export function createApp(opts: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');

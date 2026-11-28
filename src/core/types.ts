@@ -104,6 +104,8 @@ export interface DomainPack {
   id: string;
   version: string;
   description: string;
+  /** Describes pack_config for the console form. 'lines' = one value per line (string[]). */
+  configFields?: { name: string; label: string; type: 'lines' | 'text' | 'number'; help?: string }[];
   /** Validate tenant-supplied pack_config; throw on invalid. */
   validateConfig?(config: unknown): Record<string, unknown>;
   classify(doc: NormalizedDocument, ctx: PackContext): Promise<SignalDraft[]>;

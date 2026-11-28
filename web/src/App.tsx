@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { loadSession, saveSession, type Session } from './api';
 import { AdminAudit, AdminSources, AdminTenants } from './pages/Admin';
+import { SourceDetail } from './pages/SourceDetail';
+import { SourceNew } from './pages/SourceNew';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
 import { SignalDetail } from './pages/SignalDetail';
@@ -34,7 +36,10 @@ export function App() {
 
   let page: React.ReactNode;
   if (session.mode === 'admin') {
-    if (path === '/admin/tenants') page = <AdminTenants session={session} />;
+    const src = match('/admin/sources/:id', route);
+    if (path === '/admin/sources/new') page = <SourceNew session={session} />;
+    else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
+    else if (path === '/admin/tenants') page = <AdminTenants session={session} />;
     else if (path === '/admin/audit') page = <AdminAudit session={session} />;
     else page = <AdminSources session={session} />;
   } else {
