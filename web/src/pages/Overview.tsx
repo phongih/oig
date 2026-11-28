@@ -11,7 +11,7 @@ function DailyBars({ daily }: { daily: Stats['daily'] }) {
   const fmt = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   return (
     <figure className="chart">
-      <figcaption>Signal mới mỗi ngày, 14 ngày qua</figcaption>
+      <figcaption>Signal được phát hiện mỗi ngày, 14 ngày qua</figcaption>
       <div className="chart-plot">
         <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label="Biểu đồ cột số signal mới mỗi ngày">
           <line x1="0" x2={W} y1={H} y2={H} className="axis" />
@@ -65,14 +65,22 @@ export function Overview({ session }: { session: Session }) {
           <p className="lead-line">
             <a href="#/signals?status=unverified&posted=48">{data.fresh_unverified} signal mới trong 48 giờ</a> đang chờ bạn xác minh.
           </p>
+        ) : data.last24h > 0 ? (
+          <>
+            <p className="lead-line">Không có bài đăng nào trong 48 giờ qua cần xác minh.</p>
+            <p className="muted lead-note">
+              OIG phát hiện <a href="#/signals">{data.last24h} signal trong 24 giờ qua</a>, nhưng các bài chứa chúng đã đăng từ trước đó.
+              Signal của bài đăng hơn 48 giờ được tự chuyển sang Hết hạn{data.byStatus.expired ? ` (hiện có ${data.byStatus.expired})` : ''}.
+            </p>
+          </>
         ) : (
-          <p className="lead-line">Không có signal nào mới trong 48 giờ cần xác minh.</p>
+          <p className="lead-line">Không có bài đăng nào trong 48 giờ qua cần xác minh.</p>
         )}
       </section>
 
       <dl className="figures">
-        <div><dt>24 giờ qua</dt><dd>{data.last24h}</dd></div>
-        <div><dt>7 ngày qua</dt><dd>{data.last7d}</dd></div>
+        <div><dt>Phát hiện 24 giờ qua</dt><dd>{data.last24h}</dd></div>
+        <div><dt>Phát hiện 7 ngày qua</dt><dd>{data.last7d}</dd></div>
         <div><dt>Đã xác minh</dt><dd>{data.byStatus.verified ?? 0}</dd></div>
         <div><dt>Tổng signal</dt><dd>{total}</dd></div>
       </dl>
