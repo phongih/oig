@@ -3,6 +3,9 @@ import type { FetchResult } from '../types.js';
 
 export interface RawFetchOptions {
   accept?: string;
+  method?: 'GET' | 'POST';
+  headers?: Record<string, string>;
+  body?: string;
   maxBytes?: number;
   /** Only used by the robots.txt loader; normal fetches follow redirects via the guarded client. */
   maxRedirects?: number;
@@ -24,13 +27,15 @@ export function createRawFetcher(cfg: {
   async function once(url: string, opts: RawFetchOptions): Promise<FetchResult> {
     const res = await undiciFetch(url, {
       dispatcher,
-      method: 'GET',
+      method: opts.method ?? 'GET',
       redirect: 'manual',
       headers: {
         'user-agent': cfg.userAgent,
         accept: opts.accept ?? '*/*',
         'accept-encoding': 'gzip, deflate, br',
+        ...(opts.headers ?? {}),
       },
+      body: opts.body,
       signal: AbortSignal.timeout(cfg.timeoutMs),
     });
     const limit = opts.maxBytes ?? cfg.maxBytes;

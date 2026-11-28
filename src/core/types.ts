@@ -32,8 +32,15 @@ export interface FetchResult {
 }
 
 /** The only way an adapter may reach the network. Already policy-checked. */
+export interface FetchInit {
+  accept?: string;
+  method?: 'GET' | 'POST';
+  headers?: Record<string, string>;
+  body?: string;
+}
+
 export interface FetchContext {
-  fetch(url: string, init?: { accept?: string }): Promise<FetchResult>;
+  fetch(url: string, init?: FetchInit): Promise<FetchResult>;
 }
 
 export interface ParsedItem {
@@ -89,6 +96,8 @@ export interface SignalDraft {
   payload?: Record<string, unknown>;
   /** Short snippet stored on the occurrence for human review. */
   context?: string;
+  /** When the event happened per the source (e.g. post time). Signal keeps the earliest. */
+  eventAt?: Date | null;
 }
 
 export interface DomainPack {
@@ -98,6 +107,8 @@ export interface DomainPack {
   /** Validate tenant-supplied pack_config; throw on invalid. */
   validateConfig?(config: unknown): Record<string, unknown>;
   classify(doc: NormalizedDocument, ctx: PackContext): Promise<SignalDraft[]>;
+  /** If set, Core marks 'unverified' signals as 'expired' this long after event_at (or first_seen_at). */
+  expireUnverifiedAfterHours?: number;
 }
 
 // ── Governance ──────────────────────────────────────────────

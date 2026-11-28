@@ -6,17 +6,18 @@ import type { DomainPack, NormalizedDocument, PackContext, SignalDraft } from '.
 /**
  * Pack 01 — Referral Intelligence.
  *
- * S1 scope: pattern-based discovery of referral links in collected documents.
- * Each distinct link becomes one signal (signal_key = normalized link); every
- * re-sighting adds an occurrence, so first-seen time, sources and history are
- * kept automatically by Core. Verification status is set via the API.
- *
- * S4 will port the v1/v2 prototype logic (its patterns, sources and
- * verification checks) into this pack.
+ * Ported from claude-referral-scanner v2:
+ *  - only reads what people posted publicly; never guesses or enumerates codes
+ *  - comments matter as much as posts (sources include comment listings)
+ *  - the post time is what matters: links go stale fast, so each signal keeps
+ *    event_at (earliest post time) and unverified links auto-expire after 48h
+ *  - no automatic "reachable" check: claude.ai answers 200 for valid, used-up
+ *    and invalid codes alike, so only a human opening the link can verify it.
+ *    Status is set via PATCH /v1/signals/:id.
  */
 
-// Placeholder default. Replace with the exact patterns from prototype v1/v2.
-export const DEFAULT_PATTERNS = [String.raw`https?://(?:www\.)?claude\.ai/referral/[A-Za-z0-9_-]{4,64}`];
+// v2 pattern: scheme and www optional (links are often pasted bare).
+export const DEFAULT_PATTERNS = [String.raw`(?<![\w.-])(?:https?://)?(?:www\.)?claude\.ai/referral/[A-Za-z0-9_-]{4,64}`];
 
 const MAX_SCAN_CHARS = 200_000;
 /** Per-pattern wall-clock budget. A catastrophic-backtracking pattern is abandoned, not allowed to stall the worker. */
@@ -51,8 +52,9 @@ const configSchema = z.object({
 
 function normalizeMatch(raw: string): string {
   const trimmed = raw.replace(/[).,;:!?'"\]>]+$/, '');
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
-    const u = new URL(trimmed);
+    const u = new URL(withScheme);
     u.hostname = u.hostname.toLowerCase().replace(/^www\./, '');
     u.protocol = 'https:';
     u.hash = '';
@@ -71,7 +73,8 @@ function snippet(text: string, index: number, length: number): string {
 
 export const referralPack: DomainPack = {
   id: 'referral',
-  version: '0.1.0',
+  version: '1.0.0',
+  expireUnverifiedAfterHours: 48,
   description: 'Discovers referral links, tracking first appearance, sources and verification status.',
 
   validateConfig(config) {
@@ -108,6 +111,7 @@ export const referralPack: DomainPack = {
             publishedAt: doc.publishedAt?.toISOString() ?? null,
           },
           context: snippet(haystack, m.index, m.match.length),
+          eventAt: doc.publishedAt,
         });
       }
     }

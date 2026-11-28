@@ -170,7 +170,7 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 
 ## 6. Câu hỏi mở (cần Peter quyết)
 
-1. **Referral Pack — phạm vi nguồn:** những nguồn nào script v1/v2 đang dùng? Cần kiểm tra ToS từng nguồn trước khi đưa vào allowlist.
+1. ~~**Referral Pack — phạm vi nguồn**~~ → Reddit (Data API, authorized), HN Algolia (public API), GitHub (API + token, tùy chọn). Đã bỏ Bing và Reddit RSS (xem README §S4).
 2. **Tên miền/VM:** OIG chạy trên VM GCP riêng hay chung project với EduOS nhưng tách VM?
 3. ~~**LLM provider cho S3**~~ → **Groq** (`openai/gpt-oss-120b`), qua adapter OpenAI-compatible. Ngân sách token/tháng đặt theo tenant (mặc định 0).
 4. **Retention mặc định:** đề xuất 90 ngày cho raw content, vĩnh viễn cho metadata provenance.
@@ -184,3 +184,4 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 | 2026-11-28 | S2 đạt acceptance. Bổ sung triển khai cho §2.4 (không đổi quyết định): kiểm tra IP tại thời điểm kết nối (chống DNS-rebinding) và sandbox có timeout cho regex của tenant. |
 | 2026-11-28 | S3 đạt acceptance cho simhash, language và Pack classification. LLM adapter đã có (cache theo tenant, ngân sách tháng mặc định 0, ẩn PII); provider thật còn chờ §6 Q3. Ngưỡng near-duplicate là 8 (hiệu chỉnh từ thực nghiệm, thay cho mức 3 hay dùng ở web-scale). |
 | 2026-11-28 | §6 Q3 đã giải quyết: Groq là provider đầu tiên. Adapter OpenAI-compatible dùng preset; provider có API riêng được thêm bằng một file `LlmProvider`. |
+| 2026-11-28 | S4 (code + test): Referral Pack 1.0 port từ v2. Adapter `api` (Reddit OAuth, HN Algolia, GitHub search). Credential chỉ gửi cho nguồn `authorized` và bị gỡ khi redirect sang host khác. Thêm `signals.event_at` và tự expire link sau 48 giờ. Còn chờ chạy với credential thật. |

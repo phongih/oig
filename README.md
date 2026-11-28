@@ -4,7 +4,7 @@ Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn b�
 
 Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
 
-> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 đạt · S3 đạt, trừ việc chọn LLM provider.** Chưa dùng cho production.
+> Trạng thái: **S0 đóng (ADR-001 Accepted 2026-11-28) · S1 chờ nghiệm thu với nguồn thật · S2 · S3 đạt (Groq) · S4 code + test đạt, chờ chạy với credential thật.** Chưa dùng cho production.
 
 ## Luồng dữ liệu
 
@@ -34,7 +34,7 @@ src/
 │   ├── store/                evidence, documents, signals, audit, sources
 │   ├── pipeline/             collect (fetch→evidence→documents), process (packs→signals)
 │   ├── runtime.ts, queue.ts
-├── adapters/                 rss (RSS 2.0 + Atom), http-page  ← thêm adapter ở đây
+├── adapters/                 rss (RSS 2.0 + Atom), http-page, api/ (reddit, hn-algolia, github-search)  ← thêm adapter ở đây
 ├── packs/                    referral  ← thêm Domain Pack ở đây
 ├── api/                      Express: /v1 (tenant), /v1/admin
 ├── cli/                      migrate, oig (collect-once, packs)
@@ -148,8 +148,6 @@ Integration test kiểm tra: provenance chain, dedup khi re-fetch, version mới
 ## Nghiệm thu S1 — việc còn lại
 
 - [ ] Chạy `collect-once` với ít nhất một nguồn RSS thật từ môi trường có Internet. Môi trường build hiện tại chặn hầu hết website bên ngoài.
-- [ ] Thay `DEFAULT_PATTERNS` trong `src/packs/referral/index.ts` bằng pattern thật lấy từ script v1/v2.
-- [ ] Review ToS cho từng nguồn của Referral Pack trước khi đăng ký nguồn.
 
 ## Nghiệm thu S2 — Evidence & Normalization
 
@@ -202,6 +200,50 @@ Adapter có retry cho 429 (tôn trọng header `retry-after`) và 5xx, dùng exp
 
 Core, Pack và cache không cần sửa. Cache key có chứa provider và model, nên khi đổi model thì cache cũ không bị dùng nhầm.
 
+## S4 — Referral Pack (port từ claude-referral-scanner v2)
+
+Giữ lại từ v2: chỉ đọc nội dung đăng công khai, không đoán hay dò mã, không đăng nhập; đọc cả **bình luận**; dùng **thời gian đăng bài**; **không kiểm tra "reachable"** (claude.ai trả về 200 cho mọi mã, kể cả mã sai hay hết lượt). Việc xác minh vẫn do người làm, qua `PATCH /v1/signals/:id`.
+
+| Nguồn v2 | Trong OIG | Lý do |
+| --- | --- | --- |
+| Reddit RSS (r/ClaudeAI, r/ClaudeCode, r/Anthropic; bài + bình luận; tìm kiếm) | **Reddit Data API** (OAuth app-only), nguồn `authorized` | Reddit yêu cầu truy cập tự động phải qua Data API; robots.txt chặn crawler |
+| Hacker News Algolia | Giữ nguyên, `community`, tôn trọng robots.txt | API công khai |
+| GitHub Issues (tùy chọn) | GitHub REST API + token, `authorized`, tùy chọn `--include-github` | |
+| Bing RSS | **Bỏ** | robots.txt chặn `/search`; truy vấn tự động nằm ngoài điều khoản của Bing |
+
+Tương ứng giữa v2 và OIG:
+
+| v2 | OIG |
+| --- | --- |
+| `PostedUtc` | `signals.event_at`: thời gian đăng **sớm nhất** trong tất cả các lần xuất hiện |
+| `FirstSeenUtc` | `signals.first_seen_at` |
+| `Source; Source` (gộp chuỗi) | `signal_occurrences`: mỗi nơi xuất hiện là một dòng, có provenance đầy đủ |
+| `-MaxAgeHours 48` | `GET /v1/signals?postedWithinHours=48`; ngoài ra link `unverified` tự chuyển sang `expired` sau 48 giờ (job chạy mỗi giờ) |
+| `-WatchMinutes` + bíp | Worker chạy theo lịch (Reddit 10–15 phút, HN 15, GitHub 30); thông báo đẩy sẽ có ở S6 (webhooks) |
+| `referrals.json/csv` | Postgres + REST API |
+
+### Chạy thật
+
+1. Tạo Reddit app loại **script** tại https://www.reddit.com/prefs/apps và đồng ý Reddit Data API Terms.
+2. Điền `.env`:
+   ```
+   REDDIT_CLIENT_ID=...
+   REDDIT_CLIENT_SECRET=...
+   REDDIT_USER_AGENT=server:oig:0.1 (by /u/<reddit-username>)
+   GITHUB_TOKEN=...            # tùy chọn
+   ```
+3. Đăng ký nguồn và gắn vào tenant (idempotent):
+   ```bash
+   npm run oig -- seed-referral <tenantId> [--include-github]
+   npm run oig -- collect-once <sourceId>       # chạy thử một nguồn
+   ```
+4. Xem link mới trong 48 giờ qua:
+   ```bash
+   curl "$H/v1/signals?pack=referral&status=unverified&postedWithinHours=48" -H "authorization: Bearer <apiKey>"
+   ```
+
+Thiếu credential thì nguồn sẽ được bỏ qua và ghi audit (`fetch.config_error`), không retry. Credential chỉ được gửi cho nguồn `authorized`, và bị gỡ khỏi request nếu redirect sang host khác.
+
 ## Chưa có
 
-Entity resolution (Knowledge Store), provider LLM thật, port script v1/v2 vào Referral Pack (S4), webhooks/alerts (S6).
+Entity resolution (Knowledge Store); Pack 02 Education và Pack 03 Learning Market; S5 tích hợp EduOS/OGC; webhooks/alerts (S6).

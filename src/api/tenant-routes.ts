@@ -10,6 +10,8 @@ const listQuery = z.object({
   type: z.string().optional(),
   status: z.enum(['unverified', 'verified', 'rejected', 'expired']).optional(),
   since: z.coerce.date().optional(),
+  /** v2 MaxAgeHours: only signals whose source post is at most this old. */
+  postedWithinHours: z.coerce.number().positive().max(24 * 365).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().optional(),
 });
@@ -30,7 +32,7 @@ function decodeCursor(c: string): [string, string] | null {
 }
 
 const signalColumns = `id, pack_id, pack_version, type, signal_key, label, score, payload, status, status_note,
-  status_changed_at, first_seen_at, last_seen_at, occurrence_count`;
+  status_changed_at, first_seen_at, last_seen_at, occurrence_count, event_at`;
 
 export function tenantRouter(): Router {
   const r = Router();
@@ -75,7 +77,7 @@ export function tenantRouter(): Router {
   r.get('/signals', async (req, res) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return res.status(400).json({ error: z.prettifyError(q.error) });
-    const { pack, type, status, since, limit, cursor } = q.data;
+    const { pack, type, status, since, postedWithinHours, limit, cursor } = q.data;
     const where: string[] = [];
     const args: unknown[] = [];
     const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
@@ -83,6 +85,7 @@ export function tenantRouter(): Router {
     if (type) add('type = ?', type);
     if (status) add('status = ?', status);
     if (since) add('first_seen_at >= ?', since);
+    if (postedWithinHours) add("COALESCE(event_at, first_seen_at) >= now() - (?::float8 * interval '1 hour')", postedWithinHours);
     if (cursor) {
       const c = decodeCursor(cursor);
       if (!c) return res.status(400).json({ error: 'invalid cursor' });

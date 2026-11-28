@@ -24,9 +24,14 @@ const sourceBody = z
     minIntervalMs: z.number().int().min(1000).optional(),
     retentionDays: z.number().int().min(1).default(90),
     termsNotes: z.string().max(2000).optional(),
+    /** Only 'authorized' sources (official APIs used under their terms) may skip robots.txt. */
+    respectRobots: z.boolean().default(true),
     config: z.record(z.string(), z.unknown()).default({}),
   })
-  .strict();
+  .strict()
+  .refine((s) => s.respectRobots || s.category === 'authorized', { message: 'respectRobots=false requires category authorized' })
+  .refine((s) => s.category !== 'authorized' || !!s.termsNotes, { message: 'authorized sources require termsNotes (which terms/licence permits this access)' })
+  .refine((s) => s.kind !== 'api' || typeof s.config.provider === 'string', { message: 'api sources require config.provider' });
 
 const subscriptionBody = z.object({
   sourceId: z.uuid(),
@@ -104,11 +109,11 @@ export function adminRouter(opts: { adminToken: string | undefined; enqueueColle
       const row = await withSystem(async (tx) => {
         const { rows } = await tx.query(
           `INSERT INTO sources (kind, category, name, url, host, fetch_interval_minutes, min_interval_ms,
-              retention_days, terms_notes, terms_reviewed_at, config)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10)
+              retention_days, terms_notes, terms_reviewed_at, config, respect_robots)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11)
            RETURNING *`,
           [s.kind, s.category, s.name, s.url, hostOf(s.url), s.fetchIntervalMinutes, s.minIntervalMs ?? null,
-           s.retentionDays, s.termsNotes ?? null, s.config],
+           s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots],
         );
         await recordAudit(tx, { actor: 'admin', action: 'source.create', target: rows[0].id, detail: { url: s.url, kind: s.kind } });
         return rows[0];

@@ -1,12 +1,14 @@
 import type { SourceAdapter, SourceKind } from '../core/types.js';
 import { httpPageAdapter } from './http-page.js';
 import { rssAdapter } from './rss.js';
+import { apiAdapter } from './api/index.js';
 
 // Adding an adapter = add a file + one line here. Core is not touched (ADR-001 P5).
-// 'api' adapters (GitHub, Reddit official API) and 'browser' (Playwright) arrive in S4+.
+// 'api' dispatches to official-API providers in ./api. 'browser' (Playwright) is not implemented.
 const adapters = new Map<SourceKind, SourceAdapter>([
   [rssAdapter.kind, rssAdapter],
   [httpPageAdapter.kind, httpPageAdapter],
+  [apiAdapter.kind, apiAdapter],
 ]);
 
 export function getAdapter(kind: SourceKind): SourceAdapter {

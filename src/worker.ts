@@ -6,6 +6,7 @@ import { collectSource } from './core/pipeline/collect.js';
 import { processDocument } from './core/pipeline/process.js';
 import { createRuntime } from './core/runtime.js';
 import { purgeExpiredRaw } from './core/store/evidence.js';
+import { expireSignals } from './core/pipeline/maintenance.js';
 import { providerFromEnv } from './core/llm/registry.js';
 import { config } from './lib/config.js';
 import {
@@ -73,6 +74,7 @@ const maintenanceWorker = new Worker(
   async (job) => {
     if (job.name === 'sync-schedules') return syncSchedules();
     if (job.name === 'retention') return { purged: await withSystem(purgeExpiredRaw) };
+    if (job.name === 'expire-signals') return expireSignals();
     return null;
   },
   { connection, concurrency: 1 },
@@ -84,6 +86,7 @@ for (const w of [collectWorker, processWorker, maintenanceWorker]) {
 
 await queues.maintenance.upsertJobScheduler('sync-schedules', { every: 5 * 60_000 }, { name: 'sync-schedules' });
 await queues.maintenance.upsertJobScheduler('retention', { pattern: '17 3 * * *' }, { name: 'retention' });
+await queues.maintenance.upsertJobScheduler('expire-signals', { every: 60 * 60_000 }, { name: 'expire-signals' });
 logger.info(await syncSchedules(), 'OIG worker started');
 
 async function shutdown(signal: string) {

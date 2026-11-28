@@ -7,6 +7,7 @@ import { recordAudit } from '../store/audit.js';
 import { upsertDocument } from '../store/documents.js';
 import { insertEvidence } from '../store/evidence.js';
 import { getSource } from '../store/sources.js';
+import { ConfigError } from '../../adapters/api/types.js';
 
 export type CollectOutcome =
   | { status: 'collected'; evidenceId: string; httpStatus: number; items: number; newDocumentIds: string[]; unchanged: boolean }
@@ -39,6 +40,11 @@ export async function collectSource(rt: Runtime, sourceId: string): Promise<Coll
   } catch (err) {
     if (err instanceof PolicyDeniedError) {
       return { status: 'denied', rule: err.decision.rule, reason: err.decision.reason, retryAfterMs: err.decision.retryAfterMs };
+    }
+    if (err instanceof ConfigError) {
+      // Missing credentials / bad source config: retrying will not help.
+      await recordAudit(db(), { actor: 'collector', action: 'fetch.config_error', target: source.url, reason: err.message, detail: { sourceId: source.id } });
+      return { status: 'skipped', reason: `config: ${err.message}` };
     }
     throw err;
   }
