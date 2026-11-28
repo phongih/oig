@@ -54,8 +54,37 @@ run('tenant onboarding (integration)', () => {
     expect(edu.sources.map((x: any) => [x.name, x.suggested])).toEqual(expect.arrayContaining([['Báo GD', true], ['Báo GD 2', false]]));
     expect(edu.sources.some((x: any) => x.name === 'Báo BĐS')).toBe(false);
     expect(s.packs.find((p: any) => p.id === 'referral').usesLlm).toBe(false);
-    const est = (await A(request(app).post('/v1/admin/onboarding/estimate')).send({ sourceIds: [ids.gd1], newSourceKinds: ['rss'] })).body;
+    const est = (await A(request(app).post('/v1/admin/onboarding/estimate')).send({
+      packs: [{ packId: 'education', sourceIds: [ids.gd1] }], newSources: { packId: 'education', kinds: ['rss'] } })).body;
     expect(est.itemsPerDay).toBe(10); // no history yet: 5/day per RSS source
+    expect(est.perPack[0].measured).toMatchObject({ items: 0, used: false });
+  });
+
+  it('estimates from publication dates and the share the pack would really send to the AI', async () => {
+    // A first fetch pulls 25 items at once, published over the last 5 days; 5 mention the watched school.
+    const ev = await admin.query(
+      `INSERT INTO evidence (source_id, url, final_url, http_status, adapter, adapter_version, policy_decision)
+       VALUES ($1,'https://x.example','https://x.example',200,'rss','1','{}') RETURNING id`, [ids.gd1]);
+    for (let i = 0; i < 25; i++) {
+      const about = i < 5 ? 'Trường ABC công bố học phí năm học mới tăng 5%, học phí lớp 1 là 300 triệu.' : 'Tin thời sự không liên quan tới trường nào.';
+      await admin.query(
+        `INSERT INTO documents (source_id, first_evidence_id, last_evidence_id, dedup_key, title, body_text, content_hash, published_at)
+         VALUES ($1,$2,$2,$3,$4,$5,$3, now() - ($6 || ' hours')::interval)`,
+        [ids.gd1, ev.rows[0].id, `doc-${i}`, i < 5 ? 'Học phí trường ABC' : 'Thời sự', about, String(i * 4.8)]);
+    }
+    const est = (await A(request(app).post('/v1/admin/onboarding/estimate')).send({
+      packs: [{ packId: 'education', config: { schools: ['ABC | abc.edu.vn'] }, sourceIds: [ids.gd1] }] })).body;
+    expect(est.itemsPerDay).toBeCloseTo(5, 0);                 // 25 items over ~5 days, not 25/day
+    expect(est.perPack[0].measured).toMatchObject({ items: 25, aiItems: 5, share: 0.2, used: true });
+    // 5/day × 30 × (16%–28%) × 2500
+    expect(est.low).toBeGreaterThan(55_000); expect(est.low).toBeLessThan(70_000);
+    expect(est.high).toBeGreaterThan(100_000); expect(est.high).toBeLessThan(120_000);
+    expect(est.recommended).toBe(200_000);
+    // Without the watch list only market news would reach the AI: none here.
+    const none = (await A(request(app).post('/v1/admin/onboarding/estimate')).send({ packs: [{ packId: 'education', sourceIds: [ids.gd1] }] })).body;
+    expect(none.perPack[0].measured.aiItems).toBe(0);
+    expect(none.high).toBeLessThan(10_000);      // only a small floor for occasional market news
+    expect(none.recommended).toBe(100_000);       // minimum recommendation
   });
 
   it('creates tenant, key, pack config, new + existing sources and budget in one go', async () => {

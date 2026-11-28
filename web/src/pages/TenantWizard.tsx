@@ -16,7 +16,8 @@ interface SuggestPack {
   sources: SuggestSource[];
 }
 interface Suggest { packs: SuggestPack[]; allSources: SuggestSource[]; tenants: { id: string; slug: string; name: string }[] }
-interface Estimate { itemsPerDay: number; low: number; high: number; recommended: number; assumptions: { tokensPerCall: number; shareLow: number; shareHigh: number } }
+interface PackEstimate { packId: string; name: string; itemsPerDay: number; low: number; high: number; measured: { items: number; aiItems: number; share: number | null; used: boolean } }
+interface Estimate { itemsPerDay: number; low: number; high: number; recommended: number; perPack: PackEstimate[]; assumptions: { tokensPerCall: number; shareLow: number; shareHigh: number } }
 interface ImportRow { index: number; status: 'new' | 'exists' | 'duplicate' | 'invalid'; error?: string; draft: { name?: string; url?: string; kind?: string } }
 interface Created { id: string; slug: string; name: string; apiKey: string; summary: { packs: string[]; subscriptions: number; sourcesCreated: number; llmMonthlyTokens: number } }
 
@@ -77,14 +78,17 @@ export function TenantWizard({ session }: { session: Session }) {
   const selectedIds = useMemo(() => [...new Set(Object.entries(picks).filter(([id]) => chosen.includes(id)).flatMap(([, s]) => [...s]))], [picks, chosen]);
   const newKinds = (csvRows ?? []).filter((r) => r.status === 'new').map((r) => r.draft.kind ?? 'rss');
 
-  // Budget estimate follows the source selection.
+  // Budget estimate follows the source selection and the watch lists (debounced: it runs the packs on recent items).
   useEffect(() => {
     if (step < 4 || !aiPacks.length) return;
-    const aiIds = [...new Set(aiPacks.flatMap((p) => [...(picks[p.id] ?? [])]))];
-    const aiNew = csv.packId && aiPacks.some((p) => p.id === csv.packId) ? newKinds : [];
-    api<Estimate>(session, '/v1/admin/onboarding/estimate', { method: 'POST', body: { sourceIds: aiIds, newSourceKinds: aiNew } })
-      .then(setEstimate).catch(() => setEstimate(null));
-  }, [step, selectedIds.join(','), newKinds.join(','), aiPacks.map((p) => p.id).join(',')]);
+    const t = setTimeout(() => {
+      api<Estimate>(session, '/v1/admin/onboarding/estimate', { method: 'POST', body: {
+        packs: aiPacks.map((p) => ({ packId: p.id, config: clean(configs[p.id] ?? {}), sourceIds: [...(picks[p.id] ?? [])] })),
+        newSources: csv.packId && newKinds.length ? { packId: csv.packId, kinds: newKinds } : undefined,
+      } }).then(setEstimate).catch(() => setEstimate(null));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [step, selectedIds.join(','), newKinds.join(','), aiPacks.map((p) => p.id).join(','), JSON.stringify(configs)]);
 
   const budget = !aiPacks.length || budgetMode === 'off' ? 0
     : budgetMode === 'custom' ? Number(customBudget.replace(/\D/g, '')) || 0
@@ -283,10 +287,26 @@ export function TenantWizard({ session }: { session: Session }) {
           aiPacks.length ? (
             <div className="budget">
               {estimate ? (
-                <p className="budget-estimate">
-                  Khoảng <strong>{fmt(estimate.itemsPerDay)}</strong> tin/ngày từ các nguồn đã chọn → ước tính <strong>{fmt(estimate.low)}–{fmt(estimate.high)}</strong> token/tháng.
-                  <span className="muted small"> Giả định {Math.round(estimate.assumptions.shareLow * 100)}–{Math.round(estimate.assumptions.shareHigh * 100)}% số tin cần AI phân tích, mỗi tin khoảng {fmt(estimate.assumptions.tokensPerCall)} token. Nguồn chưa có số liệu được tính theo mức trung bình của loại nguồn.</span>
-                </p>
+                <>
+                  <p className="budget-estimate">
+                    Khoảng <strong>{fmt(estimate.itemsPerDay)}</strong> tin/ngày từ các nguồn đã chọn → ước tính <strong>{fmt(estimate.low)}–{fmt(estimate.high)}</strong> token/tháng.
+                  </p>
+                  <ul className="estimate-basis">
+                    {estimate.perPack.map((e) => {
+                      const p = packs.find((x) => x.id === e.packId);
+                      const noList = !!p && p.listFields.length > 0 && p.defaultEntities === 0 && !p.listFields.some((f) => clean(configs[p.id] ?? {})[f]);
+                      return (
+                        <li key={e.packId}><strong>{e.name}</strong>: {fmt(e.itemsPerDay)} tin/ngày;{' '}
+                          {e.measured.used
+                            ? <>chạy thử Pack trên {e.measured.items} tin gần đây, {e.measured.aiItems} tin ({Math.round((e.measured.share ?? 0) * 100)}%) cần AI.</>
+                            : <>chưa đủ tin gần đây để đo ({e.measured.items} tin), tạm giả định {Math.round(estimate.assumptions.shareLow * 100)}–{Math.round(estimate.assumptions.shareHigh * 100)}% cần AI.</>}
+                          {noList && e.measured.used && e.measured.aiItems === 0 && <span className="muted"> Chưa có đối tượng theo dõi nên gần như không tin nào tới AI; thêm ở bước 3.</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="muted small">Mỗi lần AI phân tích khoảng {fmt(estimate.assumptions.tokensPerCall)} token. Nguồn chưa có số liệu được tính theo mức trung bình của loại nguồn. Lần chạy thử chỉ dùng quy tắc, không tốn token.</p>
+                </>
               ) : <Loading />}
               <fieldset className="budget-options">
                 <legend>Ngân sách AI mỗi tháng</legend>

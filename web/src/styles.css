@@ -463,3 +463,5 @@ textarea.mono { width: 100%; box-sizing: border-box; font-family: ui-monospace, 
 .ready-mark { width: 0.8rem; height: 0.8rem; margin-top: 0.3rem; border-radius: 50%; border: 2px solid var(--graphite); }
 .ready-mark-ok { background: var(--verified); border-color: var(--verified); }
 .ready-mark-warn { background: #b7791f; border-color: #b7791f; border-radius: 2px; }
+.estimate-basis { margin: 0.25rem 0 0.5rem; padding-left: 1.1rem; font-size: 0.92rem; max-width: 760px; }
+.estimate-basis li { margin: 0.2rem 0; }

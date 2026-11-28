@@ -5,6 +5,7 @@ import { db, withTenant } from '../lib/db.js';
 import { generateApiKey } from '../lib/hash.js';
 import { recordAudit } from '../core/store/audit.js';
 import { parseSourceFile } from '../core/engine/source-file.js';
+import { getPreviousVersion } from '../core/store/documents.js';
 import { getPack } from '../packs/index.js';
 import type { DomainPack } from '../core/types.js';
 import { commitSourceImport, planSourceImport, publicRow, type ImportRow } from './source-schema.js';
@@ -32,11 +33,50 @@ export const ESTIMATE = {
 };
 
 const roundUp = (n: number, step: number) => Math.ceil(n / step) * step;
+/** Below this many recent items the measured share is too noisy; the default range is used. */
+const MIN_MEASURED = 20;
+const SAMPLE = 300;
 
-export function estimateMonthlyTokens(perDay: number[]) {
+/**
+ * Share of recent items (last 14 days, up to SAMPLE) of these sources that this
+ * pack, with this config, would send to the AI. Runs the pack with an LLM stub
+ * that only counts calls, so it costs no tokens and writes nothing.
+ */
+export async function measureAiShare(pack: DomainPack, config: Record<string, unknown>, sourceIds: string[]) {
+  if (!sourceIds.length) return { items: 0, aiItems: 0, share: 0 };
+  const { rows } = await db().query(
+    `SELECT d.id, d.source_id, d.canonical_url, d.title, d.body_text, d.author, d.published_at, d.language,
+            d.near_duplicate_of, d.first_seen_at, d.metadata, s.name AS source_name, s.url AS source_url, s.category, s.kind
+       FROM documents d JOIN sources s ON s.id = d.source_id
+      WHERE d.source_id = ANY($1::uuid[]) AND d.first_seen_at >= now() - interval '14 days'
+      ORDER BY d.first_seen_at DESC LIMIT ${SAMPLE}`, [sourceIds]);
+  let aiItems = 0;
+  for (const r of rows) {
+    let called = false;
+    const doc = {
+      id: r.id, sourceId: r.source_id, canonicalUrl: r.canonical_url, title: r.title, bodyText: r.body_text, author: r.author,
+      publishedAt: r.published_at, language: r.language, nearDuplicateOf: r.near_duplicate_of, firstSeenAt: r.first_seen_at, metadata: r.metadata ?? {},
+      previous: r.kind === 'http' ? await getPreviousVersion(db(), r.id) : null,
+    };
+    try {
+      await pack.classify(doc, {
+        tenantId: 'estimate', config,
+        llm: { complete: async () => { called = true; return { status: 'skipped', reason: 'llm_disabled' }; } },
+        source: { id: r.source_id, name: r.source_name, url: r.source_url, category: r.category, kind: r.kind },
+      });
+    } catch { /* a failing item counts as not reaching the AI */ }
+    if (called) aiItems++;
+  }
+  return { items: rows.length, aiItems, share: rows.length ? aiItems / rows.length : 0 };
+}
+
+/** Monthly tokens for items/day; `share` overrides the default share range (measured on recent items). */
+export function estimateMonthlyTokens(perDay: number[], share?: { low: number; high: number }) {
   const daily = perDay.reduce((a, b) => a + b, 0);
-  const low = Math.round(daily * 30 * ESTIMATE.shareLow * ESTIMATE.tokensPerCall);
-  const high = Math.round(daily * 30 * ESTIMATE.shareHigh * ESTIMATE.tokensPerCall);
+  const sl = share?.low ?? ESTIMATE.shareLow, sh = share?.high ?? ESTIMATE.shareHigh;
+  // An estimate: round to thousands so it does not read as more precise than it is.
+  const low = Math.round((daily * 30 * sl * ESTIMATE.tokensPerCall) / 1000) * 1000;
+  const high = Math.round((daily * 30 * sh * ESTIMATE.tokensPerCall) / 1000) * 1000;
   // Headroom over the high estimate, rounded so the number is easy to read and adjust.
   const recommended = high === 0 ? 0 : Math.max(100_000, roundUp(high * 1.2, 100_000));
   return { itemsPerDay: Math.round(daily * 10) / 10, low, high, recommended };
@@ -56,13 +96,15 @@ const sameSector = (a: string | null | undefined, b: string | null | undefined) 
   !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 async function sourceOverview() {
+  // Items per day by publication date (falls back to first-seen): a feed's first fetch
+  // pulls in a backlog at once, so counting by first_seen_at would inflate new sources.
   const [rows, vol] = await Promise.all([
     db().query('SELECT * FROM oig_admin_source_overview()'),
     db().query(
-      `SELECT d.source_id, count(*)::float8 / GREATEST(1, LEAST(14, EXTRACT(EPOCH FROM now() - s.created_at) / 86400)) AS per_day
-         FROM documents d JOIN sources s ON s.id = d.source_id
-        WHERE d.first_seen_at >= now() - interval '14 days'
-        GROUP BY d.source_id, s.created_at`),
+      `SELECT source_id, count(*)::float8 / GREATEST(1, LEAST(14, EXTRACT(EPOCH FROM now() - min(t)) / 86400)) AS per_day
+         FROM (SELECT source_id, LEAST(COALESCE(published_at, first_seen_at), first_seen_at) AS t FROM documents) d
+        WHERE t >= now() - interval '14 days'
+        GROUP BY source_id`),
   ]);
   const perDay = new Map<string, number>(vol.rows.map((v) => [v.source_id, Number(v.per_day)]));
   return rows.rows.map((s) => {
@@ -128,16 +170,40 @@ export function onboardingRouter(opts: AppOptions): Router {
     });
   });
 
-  /** Budget estimate for a concrete selection (the wizard calls this as the admin ticks sources). */
+  /**
+   * Budget estimate for a concrete selection. For each AI pack, the pack itself is
+   * run (rules only, no tokens) with the admin's config over recent items of the
+   * selected sources, counting how many would reach the AI. That measured share
+   * replaces the default assumption when there are enough items.
+   */
   r.post('/estimate', async (req, res) => {
-    const b = z.object({ sourceIds: z.array(z.uuid()).max(1000), newSourceKinds: z.array(z.string()).max(500).default([]), aiPacks: z.boolean().default(true) })
-      .strict().safeParse(req.body);
+    const b = z.object({
+      packs: z.array(z.object({ packId: z.string(), config: z.record(z.string(), z.unknown()).default({}), sourceIds: z.array(z.uuid()).max(500).default([]) })).max(20),
+      newSources: z.object({ packId: z.string(), kinds: z.array(z.string()).max(500) }).optional(),
+    }).strict().safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
-    if (!b.data.aiPacks) return res.json({ ...estimateMonthlyTokens([]), assumptions: ESTIMATE });
     const all = new Map((await sourceOverview()).map((s) => [s.id, s]));
-    const perDay = [...new Set(b.data.sourceIds)].map((id) => all.get(id)?.perDay ?? 0)
-      .concat(b.data.newSourceKinds.map((k) => ESTIMATE.defaultPerDay[k] ?? 1));
-    res.json({ ...estimateMonthlyTokens(perDay), assumptions: ESTIMATE });
+    const perPack = [];
+    let total = { itemsPerDay: 0, low: 0, high: 0 };
+    for (const sel of b.data.packs) {
+      const pack = getPack(sel.packId);
+      if (!pack || pack.usesLlm === false) continue;
+      let config = sel.config;
+      try { config = pack.validateConfig ? pack.validateConfig(config) : config; } catch { config = {}; }
+      const ids = [...new Set(sel.sourceIds)].filter((id) => all.has(id));
+      const perDay = ids.map((id) => all.get(id)!.perDay)
+        .concat(b.data.newSources?.packId === sel.packId ? b.data.newSources.kinds.map((k) => ESTIMATE.defaultPerDay[k] ?? 1) : []);
+      const m = await measureAiShare(pack, config, ids);
+      const share = m.items >= MIN_MEASURED
+        // Measured share, widened a little: a fortnight of news is a small sample.
+        ? { low: Math.max(0, m.share * 0.8), high: Math.min(1, m.share * 1.3 + 0.02) }
+        : undefined;
+      const e = estimateMonthlyTokens(perDay, share);
+      perPack.push({ packId: pack.id, name: pack.name ?? pack.id, ...e, measured: { items: m.items, aiItems: m.aiItems, share: m.items ? m.share : null, used: !!share } });
+      total = { itemsPerDay: total.itemsPerDay + e.itemsPerDay, low: total.low + e.low, high: total.high + e.high };
+    }
+    const recommended = total.high === 0 ? 0 : Math.max(100_000, roundUp(total.high * 1.2, 100_000));
+    res.json({ ...total, itemsPerDay: Math.round(total.itemsPerDay * 10) / 10, recommended, perPack, assumptions: ESTIMATE });
   });
 
   r.post('/', async (req, res) => {
