@@ -171,7 +171,7 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 ## 6. Câu hỏi mở (cần Peter quyết)
 
 1. ~~**Referral Pack — phạm vi nguồn**~~ → Reddit (Data API, authorized), HN Algolia (public API), GitHub (API + token, tùy chọn). Đã bỏ Bing và Reddit RSS (xem README §S4).
-2. **Tên miền/VM:** OIG chạy trên VM GCP riêng hay chung project với EduOS nhưng tách VM?
+2. ~~**Tên miền/VM**~~ → Chạy chung VM `ogc` (asia-southeast1-c) dưới dạng Compose project riêng, với DB và Redis riêng. Domain: `oig.eduos.vn`.
 3. ~~**LLM provider cho S3**~~ → **Groq** (`openai/gpt-oss-120b`), qua adapter OpenAI-compatible. Ngân sách token/tháng đặt theo tenant (mặc định 0).
 4. **Retention mặc định:** đề xuất 90 ngày cho raw content, vĩnh viễn cho metadata provenance.
 
@@ -188,3 +188,4 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 | 2026-11-28 | **S1 đạt acceptance** trên VM OGC (Docker Compose project `oig`, chạy chung host với OGC, DB riêng): nguồn thật Hacker News, HTTP 200, evidence `b61f9cbe-dce6-4e2d-a635-81c149b342d6`, 2 document, 2 referral signal cho tenant SNA. Nguồn Reddit thiếu credential được bỏ qua và ghi audit đúng thiết kế. |
 | 2026-11-28 | S6 (một phần): OIG Console. Giao diện tenant và quản trị, chuỗi bằng chứng, xác minh signal. Do Nginx của OIG phục vụ, CSP `'self'`, font tự host. Webhooks/alerts vẫn chưa làm. |
 | 2026-11-28 | Discovery Engine (§2.2, lớp B) bản đầu: admin thêm nguồn theo mẫu, tìm feed của website, chạy thử qua đầy đủ policy mà không ghi evidence. URL, loại và nhóm nguồn không sửa được sau khi tạo. Sửa lỗi: audit hệ thống trước đây bị RLS ẩn khỏi admin, nay đọc qua `oig_admin_audit()`. |
+| 2026-11-28 | Public tại `https://oig.eduos.vn` qua Nginx của host (TLS Let's Encrypt). Chỉ public console tenant và `/v1/*`; `/v1/admin/*` bị chặn ở hai lớp (host trả 404, Nginx của OIG từ chối khi có header `X-OIG-Via`), đã kiểm tra trên production. Quản trị chỉ qua IAP tunnel. |
