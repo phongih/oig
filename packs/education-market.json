@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "education-market",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Thị trường giáo dục",
   "description": "Trường phổ thông tư thục, song ngữ và quốc tế: học phí, tuyển sinh, học bổng, chương trình, cơ sở vật chất, đội ngũ và kết quả. Dùng cho EduOS.",
   "sector": "Giáo dục",
@@ -253,11 +253,25 @@
   "expireUnverifiedAfterHours": 2160,
   "sources": [
     {
-      "name": "VnExpress Giáo dục",
-      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "name": "Dân trí Giáo dục",
+      "url": "https://dantri.com.vn/rss/giao-duc.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Tuổi Trẻ Giáo dục",
+      "url": "https://tuoitre.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Thanh Niên Giáo dục",
+      "url": "https://thanhnien.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

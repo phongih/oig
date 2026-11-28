@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "healthcare",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Y tế và chăm sóc sức khoẻ",
   "description": "Bệnh viện, phòng khám, chuỗi nhà thuốc: giá dịch vụ, bảo hiểm y tế, chính sách, thuốc và thiết bị, đầu tư, chất lượng dịch vụ. Không xử lý thông tin bệnh nhân.",
   "sector": "Y tế",
@@ -235,11 +235,18 @@
   "expireUnverifiedAfterHours": 1440,
   "sources": [
     {
-      "name": "VnExpress Sức khoẻ",
-      "url": "https://vnexpress.net/rss/suc-khoe.rss",
+      "name": "Tuổi Trẻ Sức khỏe",
+      "url": "https://tuoitre.vn/rss/suc-khoe.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Dân trí Sức khỏe",
+      "url": "https://dantri.com.vn/rss/suc-khoe.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

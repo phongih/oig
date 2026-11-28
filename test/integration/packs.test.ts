@@ -14,7 +14,9 @@ run('declarative packs (integration)', () => {
   let app: import('express').Express;
   let tenantId: string;
   const A = (r: request.Test) => r.set('authorization', `Bearer ${ADMIN_TOKEN}`);
-  const base = JSON.parse(fs.readFileSync(new URL('../../packs/real-estate.json', import.meta.url), 'utf8'));
+  // Pinned to version 1.0.0 with one starter source, whatever the shipped file says.
+  const shipped = JSON.parse(fs.readFileSync(new URL('../../packs/real-estate.json', import.meta.url), 'utf8'));
+  const base = { ...shipped, version: '1.0.0', sources: shipped.sources.slice(0, 1) };
   const manifest = {
     ...base,
     sources: [...base.sources, { name: 'Bad', url: 'nope' }],

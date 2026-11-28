@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "ecommerce-retail",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Thương mại điện tử và bán lẻ",
   "description": "Sàn thương mại điện tử, chuỗi bán lẻ, livestream bán hàng, logistics và thanh toán: phí sàn, khuyến mãi, chính sách thuế, hàng giả, thị phần.",
   "sector": "Thương mại điện tử",
@@ -242,11 +242,18 @@
   "expireUnverifiedAfterHours": 1440,
   "sources": [
     {
-      "name": "VnExpress Kinh doanh",
-      "url": "https://vnexpress.net/rss/kinh-doanh.rss",
+      "name": "Tuổi Trẻ Kinh doanh",
+      "url": "https://tuoitre.vn/rss/kinh-doanh.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Dân trí Kinh doanh",
+      "url": "https://dantri.com.vn/rss/kinh-doanh.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

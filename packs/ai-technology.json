@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "ai-technology",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "AI và công nghệ",
   "description": "Mô hình và sản phẩm AI, ứng dụng AI trong giáo dục và doanh nghiệp, chính sách và an toàn AI, đầu tư và hạ tầng. Dùng cho EduOS và OGC.",
   "sector": "Công nghệ",
@@ -257,11 +257,11 @@
   "expireUnverifiedAfterHours": 720,
   "sources": [
     {
-      "name": "VnExpress Số hoá",
-      "url": "https://vnexpress.net/rss/so-hoa.rss",
+      "name": "Tuổi Trẻ Công nghệ",
+      "url": "https://tuoitre.vn/rss/cong-nghe.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

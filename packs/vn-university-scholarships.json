@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "vn-university-scholarships",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Học bổng đại học Việt Nam",
   "description": "Học bổng và hỗ trợ tài chính của các trường đại học tại Việt Nam: loại học bổng, giá trị, điều kiện, hạn nộp, và chính sách xét tuyển bằng IB hay chứng chỉ quốc tế. Dùng cho tư vấn hướng nghiệp.",
   "sector": "Giáo dục",
@@ -292,11 +292,25 @@
   "expireUnverifiedAfterHours": 2160,
   "sources": [
     {
-      "name": "VnExpress Giáo dục",
-      "url": "https://vnexpress.net/rss/giao-duc.rss",
+      "name": "Dân trí Giáo dục",
+      "url": "https://dantri.com.vn/rss/giao-duc.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Tuổi Trẻ Giáo dục",
+      "url": "https://tuoitre.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Thanh Niên Giáo dục",
+      "url": "https://thanhnien.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

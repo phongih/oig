@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "finance-banking",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Tài chính và ngân hàng",
   "description": "Ngân hàng, ví điện tử, chứng khoán và quản lý nhà nước: lãi suất, tín dụng, tỷ giá, quy định, kết quả kinh doanh, sản phẩm số và gian lận.",
   "sector": "Tài chính",
@@ -252,11 +252,18 @@
   "expireUnverifiedAfterHours": 720,
   "sources": [
     {
-      "name": "VnExpress Kinh doanh",
-      "url": "https://vnexpress.net/rss/kinh-doanh.rss",
+      "name": "Tuổi Trẻ Kinh doanh",
+      "url": "https://tuoitre.vn/rss/kinh-doanh.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Dân trí Kinh doanh",
+      "url": "https://dantri.com.vn/rss/kinh-doanh.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

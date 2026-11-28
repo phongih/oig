@@ -1,7 +1,7 @@
 {
   "format": "oig.pack/v1",
   "id": "tourism-hospitality",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Du lịch và khách sạn",
   "description": "Hàng không, khách sạn, khu nghỉ dưỡng, công ty lữ hành và điểm đến: giá vé và giá phòng, lượng khách, chính sách thị thực, sự kiện, đầu tư.",
   "sector": "Du lịch",
@@ -217,11 +217,18 @@
   "expireUnverifiedAfterHours": 1440,
   "sources": [
     {
-      "name": "VnExpress Du lịch",
-      "url": "https://vnexpress.net/rss/du-lich.rss",
+      "name": "Tuổi Trẻ Du lịch",
+      "url": "https://tuoitre.vn/rss/du-lich.rss",
       "kind": "rss",
       "fetchIntervalMinutes": 60,
-      "termsNotes": "RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Dân trí Du lịch",
+      "url": "https://dantri.com.vn/rss/du-lich.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
     }
   ]
 }

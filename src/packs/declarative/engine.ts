@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { DomainPack, NormalizedDocument, PackContext, SignalDraft } from '../../core/types.js';
 import { redactPII } from '../../core/llm/redact.js';
 import { lineDiff } from '../education/diff.js';
-import { matchSchools, slug, type School } from '../education/schools.js';
+import { matchSchools, ownerByHost, slug, type School } from '../education/schools.js';
 import { escapeRe, fold } from '../education/text.js';
 import { extractFacts } from '../education/topics.js';
 import type { PackManifest } from './manifest.js';
@@ -213,9 +213,10 @@ export function createDeclarativePack(m: PackManifest): DomainPack {
       const folded = fold(full);
       if (m.privacy.skipIfContactInfo && redactPII(text) !== text) return [];
       if (exclude && exclude(folded) > 0) return [];
-      if (require && require(folded) === 0) return [];
-
       const entities = entitiesFor(ctx.config);
+      // An item from a tracked organisation's own site is relevant by definition.
+      if (require && require(folded) === 0 && !ownerByHost(entities, doc.canonicalUrl, ctx.source.url)) return [];
+
       const { primary, mentioned } = matchSchools(entities, full, doc.canonicalUrl, ctx.source.url);
       const isMarket = mentioned.length > 1 || (marketWords ? marketWords(folded) > 0 : false)
         || (!entities.length && (!!require || topicMatchers.some((t) => t.count(folded) > 0)));

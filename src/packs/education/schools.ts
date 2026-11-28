@@ -38,9 +38,14 @@ function hostMatches(host: string, domain: string): boolean {
  * Attribution: the item's own URL host wins, then the source host (a school's
  * own site), then the most-mentioned alias in the text.
  */
-export function matchSchools(schools: School[], text: string, itemUrl: string | null, sourceUrl: string): { primary: School | null; mentioned: School[] } {
+/** The school whose own site published the item (item URL first, then the source URL). */
+export function ownerByHost(schools: School[], itemUrl: string | null, sourceUrl: string): School | null {
   const owns = (h: string) => (h ? schools.find((s) => s.domains.some((d) => hostMatches(h, d))) : undefined);
-  const byHost = owns(hostOf(itemUrl)) ?? owns(hostOf(sourceUrl)) ?? null;
+  return owns(hostOf(itemUrl)) ?? owns(hostOf(sourceUrl)) ?? null;
+}
+
+export function matchSchools(schools: School[], text: string, itemUrl: string | null, sourceUrl: string): { primary: School | null; mentioned: School[] } {
+  const byHost = ownerByHost(schools, itemUrl, sourceUrl);
   const f = fold(text);
   const counts = schools.map((s) => ({
     // Max over aliases (not sum): "Tây Úc" inside "Trường Tây Úc" must not count twice.

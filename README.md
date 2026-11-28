@@ -118,6 +118,7 @@ Pack quyết định một tài liệu có ý nghĩa gì với một lĩnh vực
 | `real-estate` | Khai báo (file) | Bất động sản: 9 chủ đề, 6 chủ đầu tư, bỏ qua tin rao có số điện thoại. |
 | `education-market` | Khai báo (file) | Thị trường giáo dục dạng file (EduOS), 10 chủ đề. Pack `education` có sẵn vẫn dùng cho SNA. |
 | `english-learning` | Khai báo (file) | Học tiếng Anh (OGC): trung tâm, ứng dụng, lịch thi và lệ phí, công nhận chứng chỉ. |
+| `learning-centers` | Khai báo (file) | **Pack 03 Learning Market (OGC):** trung tâm và chuỗi đào tạo ngoài nhà trường (ngoại ngữ, kỹ năng, STEM/lập trình, luyện thi): khai trương, đóng cửa, nhượng quyền, học phí và khuyến mãi, chương trình mới, tuyển giáo viên, quy định dạy thêm, phản ánh chất lượng; 13 chuỗi theo dõi sẵn. |
 | `ai-technology` | Khai báo (file) | AI và công nghệ (EduOS/OGC): mô hình, AI trong giáo dục, chính sách, an toàn. |
 | `healthcare` | Khai báo (file) | Y tế ở cấp tổ chức; không xử lý thông tin bệnh nhân. |
 | `ecommerce-retail` | Khai báo (file) | Thương mại điện tử và bán lẻ: phí sàn, thuế, khuyến mãi, hàng giả. |
@@ -127,7 +128,7 @@ Pack quyết định một tài liệu có ý nghĩa gì với một lĩnh vực
 | `us-university-scholarships` | Khai báo (file) | Học bổng du học Mỹ: need-based, merit, need-blind/need-aware cho học sinh quốc tế, hạn nộp, bài thi, visa F-1. |
 | `finance-banking` | Khai báo (file) | Tài chính và ngân hàng: lãi suất, tín dụng, tỷ giá, quy định; không khuyến nghị đầu tư. |
 
-Các file Pack khai báo nằm trong thư mục `packs/`; nhập qua Quản trị → Pack → Nhập Pack.
+Các file Pack khai báo nằm trong thư mục `packs/`; nhập qua Quản trị → Pack → Nhập Pack. Nguồn mẫu của các Pack dùng Dân trí, Tuổi Trẻ, Thanh Niên, CafeF, CafeLand (VnExpress chặn bot theo User-Agent nên đã bỏ khỏi các Pack từ bản 1.0.1).
 
 ### Pack dạng khai báo (`oig.pack/v1`)
 
@@ -429,10 +430,10 @@ Integration test kiểm tra, trong số khác: chuỗi provenance, dedup khi thu
 | S4 Pack Referral | Đang chạy (Hacker News); Reddit chờ credential |
 | Pack 02 Giáo dục | Đang chạy thử cho SNA |
 | Nhập nguồn, ngành, bộ đánh giá, Pack khai báo | Xong |
-| S5 Tích hợp EduOS / OGC | Phía OIG xong (webhook, nguồn thay đổi, key tích hợp); phía OGC / EduOS đang làm |
+| S5 Tích hợp EduOS / OGC | Phía OIG xong (webhook, nguồn thay đổi, key tích hợp); phía OGC / EduOS hoãn theo quyết định của chủ dự án |
 | S6 Webhooks và cảnh báo | Xong (webhook ký HMAC, thử lại, lọc theo Pack / điểm; cảnh báo qua webhook) |
 | Nguồn gợi ý tự động | Xong |
-| Pack 03 Learning Market (OGC) | Chưa làm |
+| Pack 03 Learning Market (OGC) | Xong (`learning-centers`); cần bộ đánh giá từ tin thật trước khi bật |
 
 Việc tiếp theo, theo thứ tự (cần bộ đánh giá trước):
 1. Phân loại theo tầng: quy tắc trước, chỉ gọi AI cho phần mơ hồ, để giữ ngân sách token.

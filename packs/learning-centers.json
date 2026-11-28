@@ -1,0 +1,398 @@
+{
+  "format": "oig.pack/v1",
+  "id": "learning-centers",
+  "version": "1.0.0",
+  "name": "Thị trường trung tâm đào tạo",
+  "description": "Động thái của các trung tâm và chuỗi đào tạo ngoài nhà trường (ngoại ngữ, kỹ năng, STEM/lập trình, luyện thi): khai trương, đóng cửa, nhượng quyền, học phí và khuyến mãi, chương trình mới, tuyển giáo viên, quy định về dạy thêm, phản ánh của phụ huynh. Dùng cho OGC và các thương hiệu, trung tâm OGC quản lý.",
+  "sector": "Giáo dục ngoài nhà trường",
+  "entityLabel": "Thương hiệu / Chuỗi trung tâm",
+  "entities": [
+    {
+      "name": "VUS",
+      "domains": [
+        "vus.edu.vn"
+      ],
+      "aliases": [
+        "Anh văn Hội Việt Mỹ",
+        "VUS English"
+      ]
+    },
+    {
+      "name": "ILA",
+      "domains": [
+        "ila.edu.vn"
+      ],
+      "aliases": [
+        "ILA Việt Nam",
+        "ILA Vietnam"
+      ]
+    },
+    {
+      "name": "Apollo English",
+      "domains": [
+        "apollo.edu.vn"
+      ],
+      "aliases": [
+        "Apollo Việt Nam",
+        "Anh ngữ Apollo"
+      ]
+    },
+    {
+      "name": "Wall Street English",
+      "domains": [
+        "wallstreetenglish.edu.vn"
+      ],
+      "aliases": [
+        "WSE"
+      ]
+    },
+    {
+      "name": "Language Link",
+      "domains": [
+        "languagelink.edu.vn"
+      ],
+      "aliases": [
+        "Language Link Việt Nam"
+      ]
+    },
+    {
+      "name": "YOLA",
+      "domains": [
+        "yola.vn"
+      ],
+      "aliases": [
+        "Anh ngữ YOLA"
+      ]
+    },
+    {
+      "name": "IELTS Fighter",
+      "domains": [
+        "ieltsfighter.com"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "ACET",
+      "domains": [
+        "acet.edu.vn"
+      ],
+      "aliases": [
+        "Australian Centre for Education and Training"
+      ]
+    },
+    {
+      "name": "Anh ngữ AMA",
+      "domains": [
+        "ama.edu.vn"
+      ],
+      "aliases": [
+        "AMA Việt Nam"
+      ]
+    },
+    {
+      "name": "Langmaster",
+      "domains": [
+        "langmaster.edu.vn"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "British Council",
+      "domains": [
+        "britishcouncil.vn"
+      ],
+      "aliases": [
+        "Hội đồng Anh"
+      ]
+    },
+    {
+      "name": "MindX",
+      "domains": [
+        "mindx.edu.vn"
+      ],
+      "aliases": [
+        "MindX Technology School"
+      ]
+    },
+    {
+      "name": "Teky",
+      "domains": [
+        "teky.edu.vn"
+      ],
+      "aliases": [
+        "Học viện Teky"
+      ]
+    }
+  ],
+  "market": {
+    "name": "Thị trường chung",
+    "keywords": [
+      "trung tâm ngoại ngữ",
+      "trung tâm tiếng Anh",
+      "trung tâm anh ngữ",
+      "trung tâm đào tạo",
+      "trung tâm kỹ năng",
+      "trung tâm luyện thi",
+      "chuỗi trung tâm",
+      "dạy thêm",
+      "học thêm",
+      "giáo dục ngoài nhà trường",
+      "trung tâm STEM",
+      "học lập trình cho trẻ em"
+    ],
+    "topics": [
+      "regulation",
+      "expansion",
+      "closure",
+      "pricing",
+      "quality"
+    ]
+  },
+  "topics": [
+    {
+      "id": "expansion",
+      "label": "Khai trương / Mở rộng",
+      "keywords": [
+        "khai trương",
+        "mở cơ sở",
+        "mở thêm cơ sở",
+        "cơ sở mới",
+        "chi nhánh mới",
+        "nhượng quyền",
+        "franchise",
+        "mở rộng hệ thống",
+        "gọi vốn",
+        "rót vốn",
+        "đầu tư vào",
+        "mua lại",
+        "sáp nhập"
+      ],
+      "hint": "Mở cơ sở, nhượng quyền, gọi vốn, M&A của một trung tâm hoặc chuỗi."
+    },
+    {
+      "id": "closure",
+      "label": "Đóng cửa / Sự cố",
+      "keywords": [
+        "đóng cửa",
+        "ngừng hoạt động",
+        "tạm dừng hoạt động",
+        "giải thể",
+        "phá sản",
+        "nợ lương",
+        "ôm tiền",
+        "chậm hoàn học phí",
+        "không hoàn học phí",
+        "phụ huynh đòi tiền",
+        "bị đình chỉ"
+      ],
+      "hint": "Trung tâm đóng cửa, bị đình chỉ, nợ lương, không hoàn học phí: rủi ro và cơ hội đón học viên."
+    },
+    {
+      "id": "pricing",
+      "label": "Học phí / Khuyến mãi",
+      "keywords": [
+        "học phí",
+        "giảm học phí",
+        "ưu đãi",
+        "khuyến mãi",
+        "giảm giá",
+        "học bổng",
+        "miễn phí",
+        "tăng học phí",
+        "trả góp học phí",
+        "combo khoá học"
+      ],
+      "hint": "Giá khoá học, chương trình giảm giá, học bổng đầu vào."
+    },
+    {
+      "id": "programs",
+      "label": "Chương trình / Sản phẩm",
+      "keywords": [
+        "chương trình mới",
+        "khoá học mới",
+        "ra mắt",
+        "giáo trình",
+        "lộ trình học",
+        "chương trình học",
+        "học trực tuyến",
+        "lớp hè",
+        "trại hè",
+        "hợp tác đào tạo"
+      ],
+      "hint": "Khoá học, giáo trình, lộ trình, hình thức học mới; hợp tác với trường hoặc đối tác."
+    },
+    {
+      "id": "teachers",
+      "label": "Giáo viên / Nhân sự",
+      "keywords": [
+        "tuyển giáo viên",
+        "giáo viên nước ngoài",
+        "giáo viên bản ngữ",
+        "thiếu giáo viên",
+        "lương giáo viên",
+        "trợ giảng",
+        "đào tạo giáo viên",
+        "chứng chỉ giảng dạy",
+        "TESOL",
+        "CELTA"
+      ],
+      "hint": "Tuyển dụng, lương, thiếu hụt, chất lượng và chứng chỉ giáo viên."
+    },
+    {
+      "id": "regulation",
+      "label": "Quy định / Cấp phép",
+      "keywords": [
+        "giấy phép",
+        "cấp phép",
+        "thanh tra",
+        "xử phạt",
+        "quy định dạy thêm",
+        "Thông tư 29",
+        "điều kiện hoạt động",
+        "đăng ký kinh doanh",
+        "Sở Giáo dục",
+        "Bộ Giáo dục",
+        "không phép",
+        "trung tâm chui"
+      ],
+      "hint": "Quy định của nhà nước về dạy thêm, cấp phép, thanh tra, xử phạt trung tâm."
+    },
+    {
+      "id": "quality",
+      "label": "Chất lượng / Phản ánh",
+      "keywords": [
+        "phụ huynh phản ánh",
+        "học viên phản ánh",
+        "chất lượng giảng dạy",
+        "cam kết đầu ra",
+        "không đạt cam kết",
+        "quảng cáo sai",
+        "quảng cáo sai sự thật",
+        "khiếu nại",
+        "bức xúc"
+      ],
+      "hint": "Phản ánh công khai về chất lượng, cam kết đầu ra, quảng cáo; không ghi tên cá nhân phụ huynh hay học viên."
+    },
+    {
+      "id": "technology",
+      "label": "Công nghệ / Học trực tuyến",
+      "keywords": [
+        "ứng dụng học",
+        "AI",
+        "trí tuệ nhân tạo",
+        "học online",
+        "nền tảng học trực tuyến",
+        "chuyển đổi số",
+        "phần mềm quản lý trung tâm",
+        "edtech"
+      ],
+      "hint": "Trung tâm áp dụng công nghệ, AI; cạnh tranh từ ứng dụng và nền tảng trực tuyến."
+    }
+  ],
+  "relevance": {
+    "requireAny": [
+      "trung tâm",
+      "chuỗi trung tâm",
+      "anh ngữ",
+      "ngoại ngữ",
+      "tiếng Anh",
+      "IELTS",
+      "TOEIC",
+      "Cambridge",
+      "luyện thi",
+      "dạy thêm",
+      "học thêm",
+      "STEM",
+      "lập trình cho trẻ",
+      "robotics",
+      "kỹ năng sống",
+      "edtech",
+      "VUS",
+      "ILA",
+      "Apollo English",
+      "Wall Street English",
+      "Language Link",
+      "YOLA",
+      "MindX",
+      "Teky",
+      "Langmaster",
+      "British Council"
+    ],
+    "exclude": [
+      "trung tâm thương mại",
+      "trung tâm hội nghị",
+      "trung tâm y tế",
+      "trung tâm cấp cứu",
+      "trung tâm dữ liệu",
+      "trung tâm kiểm soát bệnh tật",
+      "bóng đá",
+      "xổ số"
+    ]
+  },
+  "sentiment": {
+    "positive": [
+      "khai trương",
+      "mở rộng",
+      "tăng trưởng",
+      "đạt chuẩn",
+      "được công nhận",
+      "giải thưởng",
+      "học bổng",
+      "ưu đãi",
+      "hợp tác"
+    ],
+    "negative": [
+      "đóng cửa",
+      "nợ lương",
+      "ôm tiền",
+      "xử phạt",
+      "đình chỉ",
+      "không phép",
+      "khiếu nại",
+      "phản ánh",
+      "bức xúc",
+      "quảng cáo sai",
+      "phá sản",
+      "giải thể"
+    ]
+  },
+  "privacy": {
+    "skipIfContactInfo": false
+  },
+  "llm": {
+    "enabled": true,
+    "instructions": "Bạn phân tích thị trường trung tâm đào tạo ngoài nhà trường tại Việt Nam (ngoại ngữ, kỹ năng, STEM/lập trình, luyện thi) cho ban điều hành của một hệ thống quản lý nhiều thương hiệu và trung tâm. Họ cần biết đối thủ mở hay đóng cơ sở ở đâu, thay đổi học phí và khuyến mãi, ra chương trình gì, tuyển giáo viên thế nào, quy định mới về dạy thêm và cấp phép, và các phản ánh công khai về chất lượng. Ghi rõ địa điểm (tỉnh/thành, quận) khi tin có nêu. Không nêu tên, số điện thoại hay thông tin cá nhân của học viên, phụ huynh hay giáo viên; chỉ nêu tên tổ chức.",
+    "importance": "3: quy định mới về dạy thêm hoặc cấp phép, đối thủ đóng cửa hoặc bị xử phạt, đối thủ mở cơ sở hay nhượng quyền ở khu vực mới, gọi vốn hoặc M&A, thay đổi học phí lớn; 2: chương trình hoặc khoá học mới, khuyến mãi theo mùa, tuyển giáo viên quy mô lớn, phản ánh chất lượng; 1: tin chung, bài quảng bá."
+  },
+  "expireUnverifiedAfterHours": 1440,
+  "sources": [
+    {
+      "name": "Dân trí Giáo dục",
+      "url": "https://dantri.com.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Tuổi Trẻ Giáo dục",
+      "url": "https://tuoitre.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Thanh Niên Giáo dục",
+      "url": "https://thanhnien.vn/rss/giao-duc.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    },
+    {
+      "name": "Tuổi Trẻ Kinh doanh",
+      "url": "https://tuoitre.vn/rss/kinh-doanh.rss",
+      "kind": "rss",
+      "fetchIntervalMinutes": 60,
+      "termsNotes": "Báo điện tử, RSS công khai; kiểm tra lại địa chỉ và điều khoản trước khi bật"
+    }
+  ]
+}

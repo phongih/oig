@@ -24,7 +24,7 @@ thường hay dấu, theo ranh giới từ. Ví dụ đầy đủ: [`packs/real-
 | `entityLabel`, `entities[]` | Đối tượng theo dõi: `name`, `domains[]`, `aliases[]`. Bài từ domain của đối tượng thắng; sau đó là tên nhắc nhiều nhất. Tenant thêm đối tượng riêng trong cấu hình Pack (`Tên \| domain \| tên gọi khác`). |
 | `market` | Tin về cả thị trường: nhắc từ 2 đối tượng trở lên, hoặc có `keywords`. `topics` giới hạn chủ đề được tạo signal. |
 | `topics[]` | `id`, `label`, `keywords[]`, `hint` (cho AI). Từ khoá ở tiêu đề tính gấp đôi; một lần nhắc thoáng qua trong thân bài chưa đủ. |
-| `relevance` | `requireAny`: phải có ít nhất một từ, không thì bỏ qua (không tốn token). `exclude`: có là bỏ. |
+| `relevance` | `requireAny`: phải có ít nhất một từ, không thì bỏ qua (không tốn token); tin đăng trên chính domain của một đối tượng theo dõi luôn được xét. `exclude`: có là bỏ. |
 | `sentiment` | Từ khoá tích cực/tiêu cực cho chế độ quy tắc. |
 | `privacy.skipIfContactInfo` | Bỏ qua tin có số điện thoại hoặc email (tin rao, môi giới). Kết quả luôn được che số điện thoại và email. |
 | `llm` | `enabled`, `instructions` (ai dùng, quan tâm gì), `importance` (thế nào là mức 1–3). AI dùng ngân sách của tenant; lỗi hoặc hết ngân sách thì dùng quy tắc. |
