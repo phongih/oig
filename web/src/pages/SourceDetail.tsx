@@ -3,6 +3,7 @@ import { api, type Session } from '../api';
 import { ago, hostOf, PACK_LABEL, when } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice, SectorOptions } from '../ui';
+import { confirmDialog } from '../dialog';
 import type { Catalog } from './SourceNew';
 import { clean, PackConfigFields } from '../packConfig';
 
@@ -82,7 +83,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
     } catch (e) { say('error', (e as Error).message); }
   }
   async function unsubscribe(t: Detail['subscriptions'][number]) {
-    if (!confirm(`Gỡ nguồn này khỏi ${t.tenant_name}? Signal đã có vẫn được giữ.`)) return;
+    if (!(await confirmDialog({ title: `Gỡ nguồn khỏi ${t.tenant_name}?`, body: <p>Signal đã có vẫn được giữ.</p>, tone: 'danger', confirmLabel: 'Gỡ nguồn' }))) return;
     try { await api(session, `/v1/admin/tenants/${t.tenant_id}/subscriptions/${id}/${t.pack_id}`, { method: 'DELETE' }); say('ok', `Đã gỡ khỏi ${t.tenant_name}.`); reload(); }
     catch (e) { say('error', (e as Error).message); }
   }

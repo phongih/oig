@@ -4,6 +4,7 @@ import { ago, rememberPackNames, when } from '../format';
 import { useApi } from '../hooks';
 import { go } from '../router';
 import { Loading, Notice, PageHead } from '../ui';
+import { confirmDialog } from '../dialog';
 
 interface PackRow {
   id: string; name: string; version: string; description: string; kind: 'builtin' | 'declarative'; status: 'draft' | 'active' | 'disabled';
@@ -179,7 +180,8 @@ export function PackDetail({ session, id, route }: { session: Session; id: strin
 
   async function setStatus(status: 'active' | 'disabled' | 'draft') {
     const users = Number(data?.usage?.tenants ?? 0);
-    if (status !== 'active' && users > 0 && !confirm(`${users} tenant đang dùng Pack này. Khi tắt, các nguồn gắn với Pack sẽ ngừng tạo signal mới (signal cũ vẫn giữ). Tiếp tục?`)) return;
+    if (status !== 'active' && users > 0 && !(await confirmDialog({ title: `Tắt Pack “${name}”?`, tone: 'danger', confirmLabel: 'Tắt Pack',
+      body: <p>{users} tenant đang dùng Pack này. Các nguồn gắn với Pack sẽ ngừng tạo signal mới; signal cũ vẫn được giữ.</p> }))) return;
     try {
       await api(session, `/v1/admin/packs/${id}/status`, { method: 'POST', body: { status } });
       setMsg({ kind: 'info', text: status === 'active' ? 'Đã bật. Pack xuất hiện khi gắn nguồn cho tenant; worker nhận trong vòng 1 phút.' : status === 'disabled' ? 'Đã tắt.' : 'Đã chuyển về nháp.' });

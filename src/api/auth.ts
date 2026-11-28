@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { db, withTenant } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -43,18 +42,6 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
 export function requireScope(scope: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.tenant?.scopes.includes(scope)) return res.status(403).json({ error: `scope '${scope}' required` });
-    next();
-  };
-}
-
-export function requireAdmin(adminToken: string | undefined) {
-  const expected = adminToken ? Buffer.from(adminToken) : null;
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!expected || expected.length < 32) return res.status(503).json({ error: 'admin API disabled (OIG_ADMIN_TOKEN unset or < 32 chars)' });
-    const got = Buffer.from(bearer(req) ?? '');
-    if (got.length !== expected.length || !timingSafeEqual(got, expected)) {
-      return res.status(401).json({ error: 'invalid admin token' });
-    }
     next();
   };
 }

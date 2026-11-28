@@ -1,3 +1,4 @@
+import { actorOf } from './admin-auth.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, withTenant } from '../lib/db.js';
@@ -68,7 +69,7 @@ export function evalRouter(opts: AppOptions): Router {
     const { rows } = await db().query(
       'INSERT INTO eval_sets (pack_id, name, sector, config) VALUES ($1,$2,$3,$4) RETURNING *',
       [pack.id, b.data.name, b.data.sector || null, config]);
-    await recordAudit(db(), { actor: 'admin', action: 'eval.set_create', target: rows[0].id, detail: { packId: pack.id } });
+    await recordAudit(db(), { actor: actorOf(req), action: 'eval.set_create', target: rows[0].id, detail: { packId: pack.id } });
     res.status(201).json(rows[0]);
   });
 
@@ -127,7 +128,7 @@ export function evalRouter(opts: AppOptions): Router {
     if (!id.success) return res.status(404).json({ error: 'not found' });
     const d = await db().query('DELETE FROM eval_sets WHERE id = $1', [id.data]);
     if (!d.rowCount) return res.status(404).json({ error: 'not found' });
-    await recordAudit(db(), { actor: 'admin', action: 'eval.set_delete', target: id.data });
+    await recordAudit(db(), { actor: actorOf(req), action: 'eval.set_delete', target: id.data });
     res.status(204).end();
   });
 
@@ -246,7 +247,7 @@ export function evalRouter(opts: AppOptions): Router {
     const { rows: [run] } = await db().query(
       `INSERT INTO eval_runs (set_id, mode, pack_version, note) VALUES ($1,$2,$3,$4) RETURNING id, status`,
       [id.data, b.data.mode, pack.version, b.data.note || null]);
-    await recordAudit(db(), { actor: 'admin', action: 'eval.run', target: run.id, detail: { setId: id.data, mode: b.data.mode } });
+    await recordAudit(db(), { actor: actorOf(req), action: 'eval.run', target: run.id, detail: { setId: id.data, mode: b.data.mode } });
     // Runs in the background; the console polls GET /runs/:id.
     const job = executeRun(run.id, b.data.mode === 'llm' ? opts.evalLlm ?? null : null)
       .catch((e) => logger.error({ err: e }, 'eval run crashed'));

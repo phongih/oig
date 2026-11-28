@@ -5,6 +5,7 @@ import { closeQueues, enqueueCollect, getQueues, redisConnection } from '../core
 import { createRedisRateLimiter } from '../core/governance/rate-limiter.js';
 import { createRuntime } from '../core/runtime.js';
 import { createApp } from './app.js';
+import { googleAuthFromEnv } from './admin-auth.js';
 import { failInterruptedRuns } from './eval-routes.js';
 import { loadDeclaredPacks } from '../packs/declarative/store.js';
 import { providerFromEnv } from '../core/llm/registry.js';
@@ -17,6 +18,7 @@ const app = createApp({
   // Same Redis-backed per-host politeness as the worker, so dry runs never out-pace collection.
   runtime: createRuntime(createRedisRateLimiter(redis)),
   syncSchedules: async () => { await getQueues(redis).maintenance.add('sync-schedules', {}); },
+  googleAuth: googleAuthFromEnv(process.env),
   evalLlm: (() => {
     try { return providerFromEnv(cfg); } catch (e) { logger.warn({ err: (e as Error).message }, 'evaluation runs without AI'); return null; }
   })(),

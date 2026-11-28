@@ -1,3 +1,4 @@
+import { actorOf } from './admin-auth.js';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -262,7 +263,7 @@ export function onboardingRouter(opts: AppOptions): Router {
             [id, [...new Set(p.sourceIds)], p.pack.id]);
           subscriptions += u.rowCount ?? 0;
         }
-        await recordAudit(tx, { tenantId: id, actor: 'admin', action: 'tenant.onboard', target: id, detail: {
+        await recordAudit(tx, { tenantId: id, actor: actorOf(req), action: 'tenant.onboard', target: id, detail: {
           slug: d.slug, packs: packs.map((p) => p.pack.id), subscriptions, sourcesCreated: created, llmMonthlyTokens: d.llmMonthlyTokens } });
       });
     } catch (e: any) {

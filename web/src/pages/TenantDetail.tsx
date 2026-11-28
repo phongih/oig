@@ -4,6 +4,8 @@ import { ago, hostOf, PACK_LABEL, when } from '../format';
 import { useApi } from '../hooks';
 import { clean, PackConfigFields } from '../packConfig';
 import { Loading, Notice } from '../ui';
+import { confirmDialog } from '../dialog';
+import { editBudget } from '../tenantActions';
 import type { Catalog } from './SourceNew';
 
 interface Detail {
@@ -61,6 +63,8 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
   const [addPack, setAddPack] = useState('education');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickedSubs, setPickedSubs] = useState<Set<string>>(new Set());
+  const [tab, setTab] = useState<'overview' | 'sources' | 'config' | 'keys'>('overview');
+  const [showAllPacks, setShowAllPacks] = useState(false);
 
   const say = (text: string, ok = true) => setMsg({ ok, text });
   const available = useMemo(() => {
@@ -76,10 +80,12 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
   const suspended = t.status === 'suspended';
 
   async function setStatus(status: 'active' | 'suspended') {
-    const q = status === 'suspended'
-      ? `Ngừng hoạt động ${t.name}?\n\n• Mọi API key của tenant mất tác dụng ngay.\n• OIG ngừng thu thập và phân tích cho tenant này.\n• Signal, nguồn, cấu hình được giữ nguyên; có thể kích hoạt lại bất cứ lúc nào.`
-      : `Kích hoạt lại ${t.name}? Các API key chưa bị thu hồi sẽ dùng lại được, và OIG tiếp tục thu thập.`;
-    if (!confirm(q)) return;
+    const ok = await confirmDialog(status === 'suspended'
+      ? { title: `Ngừng hoạt động ${t.name}?`, tone: 'danger', confirmLabel: 'Ngừng hoạt động', body: <ul className="dlg-list">
+          <li>Mọi API key của tenant mất tác dụng ngay.</li><li>OIG ngừng thu thập và phân tích cho tenant này.</li>
+          <li>Signal, nguồn và cấu hình được giữ nguyên; có thể kích hoạt lại bất cứ lúc nào.</li></ul> }
+      : { title: `Kích hoạt lại ${t.name}?`, confirmLabel: 'Kích hoạt lại', body: <p>Các API key chưa bị thu hồi dùng lại được, và OIG tiếp tục thu thập.</p> });
+    if (!ok) return;
     try { await api(session, `/v1/admin/tenants/${id}`, { method: 'PATCH', body: { status } }); say(status === 'suspended' ? 'Đã ngừng hoạt động tenant.' : 'Đã kích hoạt lại tenant.'); reload(); }
     catch (e) { say((e as Error).message, false); }
   }
@@ -88,7 +94,8 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
     setNewKey(r.apiKey); reload();
   }
   async function revoke(prefix: string) {
-    if (!confirm(`Thu hồi key oig_${prefix}_…? Ai đang dùng key này sẽ bị đăng xuất ngay.`)) return;
+    if (!(await confirmDialog({ title: `Thu hồi key oig_${prefix}_…?`, tone: 'danger', confirmLabel: 'Thu hồi key',
+      body: <p>Hệ thống hay người đang dùng key này mất quyền truy cập ngay. Không hoàn tác được; cần cấp key mới.</p> }))) return;
     try { await api(session, `/v1/admin/tenants/${id}/api-keys/${prefix}/revoke`, { method: 'POST' }); say('Đã thu hồi key.'); reload(); }
     catch (e) { say((e as Error).message, false); }
   }
@@ -101,6 +108,8 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
   }
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, k: string) => { const n = new Set(set); n.has(k) ? n.delete(k) : n.add(k); setter(n); };
   const subKey = (s: Detail['subscriptions'][number]) => `${s.source_id}|${s.pack_id}`;
+  const usedPacks = new Set(data.subscriptions.map((x) => x.pack_id));
+  async function budget() { if (await editBudget(session, t)) { say('Đã lưu ngân sách AI.'); reload(); } }
 
   function selectedByPack() {
     const byPack = new Map<string, string[]>();
@@ -108,7 +117,7 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
     return byPack;
   }
   async function removeSelectedSubs() {
-    if (!confirm(`Gỡ ${pickedSubs.size} nguồn khỏi ${t.name}? Signal đã có vẫn được giữ.`)) return;
+    if (!(await confirmDialog({ title: `Gỡ ${pickedSubs.size} nguồn khỏi ${t.name}?`, tone: 'danger', confirmLabel: 'Gỡ nguồn', body: <p>Signal đã có vẫn được giữ.</p> }))) return;
     for (const [pid, ids] of selectedByPack()) await bulk('remove', ids, pid);
   }
   async function clearOverrides() {
@@ -134,25 +143,53 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
       {suspended && <Notice kind="error">Tenant đang ngừng hoạt động: API key không dùng được và OIG không thu thập cho tenant này. Dữ liệu vẫn được giữ.</Notice>}
       {msg && <Notice kind={msg.ok ? 'info' : 'error'}>{msg.text}</Notice>}
       {newKey && <OneTimeKey value={newKey} onDone={() => setNewKey(null)} />}
-      {data.readiness && data.readiness.length > 0 && <Readiness checks={data.readiness} />}
 
       <div className="actions">
         {suspended
           ? <button className="btn btn-primary" onClick={() => setStatus('active')}>Kích hoạt lại</button>
           : <button className="btn" onClick={() => setStatus('suspended')}>Ngừng hoạt động</button>}
         <button className="btn" onClick={issue} disabled={suspended}>Cấp key</button>
+        <button className="btn" onClick={budget}>Ngân sách AI</button>
       </div>
 
+      <div className="tabs page-tabs" role="tablist" aria-label="Phần của trang tenant">
+        {TABS.map((x) => (
+          <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}>
+            {x.label}{x.id === 'sources' ? <span className="tab-n"> {data.subscriptions.length}</span> : x.id === 'keys' ? <span className="tab-n"> {data.keys.filter((k) => !k.revoked_at).length}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && data.readiness && (
+        <Readiness checks={data.readiness} action={(c) => {
+          if (c.status === 'ok') return null;
+          switch (c.id) {
+            case 'status': return { label: 'Kích hoạt lại', run: () => setStatus('active') };
+            case 'key': return c.status === 'todo' ? { label: 'Cấp key', run: issue } : { label: 'Xem key', run: () => setTab('keys') };
+            case 'sources': return { label: 'Gắn nguồn', run: () => setTab('sources') };
+            case 'health': return { label: 'Xem nguồn', run: () => setTab('sources') };
+            case 'config': return { label: 'Khai báo đối tượng', run: () => setTab('config') };
+            case 'ai': return { label: 'Đặt ngân sách AI', run: budget };
+            case 'eval': return { label: 'Mở Đánh giá', run: () => { location.hash = '#/admin/eval'; } };
+            default: return null;
+          }
+        }} />
+      )}
+
+      {tab === 'config' && (
       <section aria-labelledby="packs-h">
         <h2 id="packs-h">Cấu hình Domain Pack</h2>
         <p className="muted">Áp dụng cho mọi nguồn của tenant gắn với Pack đó, trừ các nguồn có cấu hình riêng. Để chuyển nguồn có cấu hình riêng sang dùng cấu hình chung, chọn chúng ở danh sách bên dưới rồi bấm “Bỏ cấu hình riêng”.</p>
-        {catalog?.packs.filter((p) => p.configFields.length > 0).map((p) => (
+        {catalog?.packs.filter((p) => p.configFields.length > 0 && (showAllPacks || usedPacks.has(p.id) || data.packs.some((x) => x.pack_id === p.id))).map((p) => (
           <PackSettings key={p.id} session={session} tenantId={id} pack={p}
             current={data.packs.find((x) => x.pack_id === p.id)?.config}
             onSaved={(text, ok) => { say(text, ok); if (ok) reload(); }} />
         ))}
+        {!showAllPacks && <button className="btn btn-quiet btn-small" onClick={() => setShowAllPacks(true)}>Hiện cả Pack tenant chưa dùng</button>}
       </section>
+      )}
 
+      {tab === 'sources' && (<>
       <section aria-labelledby="subs-h">
         <h2 id="subs-h">Nguồn đang gắn ({data.subscriptions.length})</h2>
         {data.subscriptions.length === 0 ? <p className="muted">Chưa có nguồn nào.</p> : (
@@ -218,7 +255,9 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
           </>
         )}
       </section>
+      </>)}
 
+      {tab === 'keys' && (
       <section aria-labelledby="keys-h">
         <h2 id="keys-h">API key</h2>
         <table className="rows compact">
@@ -235,32 +274,43 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
             ))}
           </tbody>
         </table>
+        <p className="muted small">Hệ thống của tenant đọc signal bằng key: <code>curl https://oig.eduos.vn/v1/signals -H "authorization: Bearer &lt;API key&gt;"</code></p>
       </section>
+      )}
     </>
   );
 }
 
 const MARK = { ok: 'Xong', warn: 'Cần xem', todo: 'Chưa có' } as const;
 
-/** What still stands between this tenant and useful signals. */
-function Readiness({ checks }: { checks: NonNullable<Detail['readiness']> }) {
+type Check = NonNullable<Detail['readiness']>[number];
+const TABS = [
+  { id: 'overview', label: 'Tổng quan' }, { id: 'sources', label: 'Nguồn' },
+  { id: 'config', label: 'Đối tượng theo dõi' }, { id: 'keys', label: 'API key' },
+] as const;
+
+/** What still stands between this tenant and useful signals, each with the action that fixes it. */
+function Readiness({ checks, action }: { checks: Check[]; action: (c: Check) => { label: string; run: () => void } | null }) {
   const done = checks.filter((c) => c.status === 'ok').length;
-  const open = checks.some((c) => c.status !== 'ok');
   return (
-    <details className="readiness" open={open}>
-      <summary>
-        <span className="readiness-title">Mức sẵn sàng</span>
+    <section className="readiness2" aria-labelledby="rd-h">
+      <div className="readiness2-head">
+        <h2 id="rd-h">Mức sẵn sàng</h2>
         <span className="progress"><span className="progress-track" aria-hidden="true"><span style={{ width: `${(done / checks.length) * 100}%` }} /></span>
           <span className="progress-text">{done}/{checks.length}</span></span>
-      </summary>
+      </div>
       <ul>
-        {checks.map((c) => (
-          <li key={c.id} className={`ready-${c.status}`}>
-            <span className={`ready-mark ready-mark-${c.status}`} aria-label={MARK[c.status]} title={MARK[c.status]} />
-            <span><strong>{c.title}</strong><span className="row-sub">{c.detail}</span></span>
-          </li>
-        ))}
+        {checks.map((c) => {
+          const a = action(c);
+          return (
+            <li key={c.id}>
+              <span className={`ready-mark ready-mark-${c.status}`} aria-label={MARK[c.status]} title={MARK[c.status]} />
+              <span><strong>{c.title}</strong><span className="row-sub">{c.detail}</span></span>
+              {a ? <button className="btn btn-small" onClick={a.run}>{a.label}</button> : <span />}
+            </li>
+          );
+        })}
       </ul>
-    </details>
+    </section>
   );
 }

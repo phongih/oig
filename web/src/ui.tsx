@@ -46,3 +46,20 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 export function SectorOptions({ id, sectors }: { id: string; sectors: string[] }) {
   return <datalist id={id}>{sectors.map((x) => <option key={x} value={x} />)}</datalist>;
 }
+
+/** Compact per-row actions (keyboard accessible via <details>/<summary>). */
+export function RowMenu({ label, items }: { label: string; items: { label: string; run: () => void; disabled?: boolean }[] }) {
+  return (
+    <details className="rowmenu" onKeyDown={(e) => { if (e.key === 'Escape') (e.currentTarget as HTMLDetailsElement).open = false; }}>
+      <summary aria-label={label} title={label}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="19" cy="12" r="1.8" fill="currentColor" /></svg>
+      </summary>
+      <div className="rowmenu-list">
+        {items.map((it) => (
+          <button key={it.label} type="button" disabled={it.disabled}
+            onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; it.run(); }}>{it.label}</button>
+        ))}
+      </div>
+    </details>
+  );
+}

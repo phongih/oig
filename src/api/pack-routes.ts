@@ -1,3 +1,4 @@
+import { actorOf } from './admin-auth.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, withSystem } from '../lib/db.js';
@@ -112,7 +113,7 @@ export function packRouter(opts: AppOptions): Router {
             [set.id, it.sourceName ?? 'Tin mẫu của Pack', it.url ?? null, it.title ?? null, it.body, label]);
         }
       }
-      await recordAudit(tx, { actor: 'admin', action: current ? 'pack.upgrade' : 'pack.import', target: m.id,
+      await recordAudit(tx, { actor: actorOf(req), action: current ? 'pack.upgrade' : 'pack.import', target: m.id,
         detail: { version: m.version, from: current?.version, status: nextStatus, sourcesCreated: created, evalSetId } });
       return { created, evalSetId };
     });
@@ -149,7 +150,7 @@ export function packRouter(opts: AppOptions): Router {
     if (isBuiltinPack(id)) return res.status(400).json({ error: 'Pack có sẵn không bật/tắt ở đây' });
     const u = await withSystem(async (tx) => {
       const x = await tx.query('UPDATE pack_definitions SET status = $2, updated_at = now() WHERE id = $1 RETURNING id, status', [id, b.data.status]);
-      if (x.rowCount) await recordAudit(tx, { actor: 'admin', action: `pack.${b.data.status}`, target: id });
+      if (x.rowCount) await recordAudit(tx, { actor: actorOf(req), action: `pack.${b.data.status}`, target: id });
       return x.rows[0];
     });
     if (!u) return res.status(404).json({ error: 'not found' });

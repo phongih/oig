@@ -7,7 +7,7 @@ import { hostOf } from '../lib/url.js';
 import { getPack } from '../packs/index.js';
 import { registeredAdapterKinds } from '../adapters/index.js';
 import { recordAudit } from '../core/store/audit.js';
-import { requireAdmin } from './auth.js';
+import { actorOf, requireAdmin } from './admin-auth.js';
 import { listPacks } from '../packs/index.js';
 import { getTemplate, providerCredentialStatus, TEMPLATES } from '../core/engine/templates.js';
 import { discoverFeeds, probeSource } from '../core/engine/probe.js';
@@ -15,6 +15,7 @@ import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
 import { packRouter } from './pack-routes.js';
 import { onboardingRouter, tenantReadiness } from './onboarding.js';
+import { adminHome } from './admin-home.js';
 import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
 import { canonicalSector, commitSourceImport, insertSource, planSourceImport, publicRow, sectorField, sourceBody } from './source-schema.js';
 
@@ -59,7 +60,7 @@ const sourcePatch = z.object({
 export function adminRouter(opts: AppOptions): Router {
   const sync = () => (opts.syncSchedules ? opts.syncSchedules().catch(() => undefined) : Promise.resolve());
   const r = Router();
-  r.use(requireAdmin(opts.adminToken));
+  r.use(requireAdmin(opts.adminToken, opts.googleAuth));
 
   async function issueKey(tenantId: string, label: string, scopes: string[]) {
     const k = generateApiKey();
@@ -78,7 +79,7 @@ export function adminRouter(opts: AppOptions): Router {
     try {
       await withTenant(id, async (tx) => {
         await tx.query('INSERT INTO tenants (id, slug, name) VALUES ($1,$2,$3)', [id, b.data.slug, b.data.name]);
-        await recordAudit(tx, { tenantId: id, actor: 'admin', action: 'tenant.create', target: id, detail: b.data });
+        await recordAudit(tx, { tenantId: id, actor: actorOf(req), action: 'tenant.create', target: id, detail: b.data });
       });
     } catch (e: any) {
       if (e.code === '23505') return res.status(409).json({ error: 'slug already exists' });
@@ -120,7 +121,7 @@ export function adminRouter(opts: AppOptions): Router {
         'UPDATE tenants SET status = COALESCE($1, status), name = COALESCE($2, name) RETURNING id, slug, name, status',
         [b.data.status ?? null, b.data.name ?? null],
       );
-      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: b.data.status ? `tenant.${b.data.status === 'active' ? 'reactivate' : 'suspend'}` : 'tenant.update', target: tid.data, detail: b.data });
+      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: b.data.status ? `tenant.${b.data.status === 'active' ? 'reactivate' : 'suspend'}` : 'tenant.update', target: tid.data, detail: b.data });
       return u.rows[0];
     });
     if (!row) return res.status(404).json({ error: 'tenant not found' });
@@ -145,7 +146,7 @@ export function adminRouter(opts: AppOptions): Router {
          ON CONFLICT (tenant_id, pack_id) DO UPDATE SET config = EXCLUDED.config, updated_at = now() RETURNING *`,
         [tid.data, pack.id, config],
       );
-      await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'tenant_pack.update', target: pack.id });
+      await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: 'tenant_pack.update', target: pack.id });
       return u.rows[0];
     });
     if (!row) return res.status(404).json({ error: 'tenant not found' });
@@ -183,7 +184,7 @@ export function adminRouter(opts: AppOptions): Router {
              ON CONFLICT (tenant_id, source_id, pack_id) DO UPDATE SET enabled = true`,
             [tid.data, ids, pack.id, packConfig])
         : await tx.query('DELETE FROM tenant_sources WHERE source_id = ANY($1::uuid[]) AND pack_id = $2', [ids, pack.id]);
-      await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: `subscription.bulk_${b.data.action}`, target: pack.id, detail: { count: ids.length } });
+      await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: `subscription.bulk_${b.data.action}`, target: pack.id, detail: { count: ids.length } });
       return r2.rowCount ?? 0;
     });
     if (changed === null) return res.status(404).json({ error: 'tenant not found' });
@@ -209,7 +210,7 @@ export function adminRouter(opts: AppOptions): Router {
         [sourceIds, enabled ?? null, sector !== undefined, sector ?? null],
       );
       const action = sector !== undefined ? 'source.bulk_sector' : enabled ? 'source.bulk_resume' : 'source.bulk_pause';
-      await recordAudit(tx, { actor: 'admin', action, detail: { count: sourceIds.length, enabled, sector } });
+      await recordAudit(tx, { actor: actorOf(req), action, detail: { count: sourceIds.length, enabled, sector } });
       return { changed: u.rowCount ?? 0, sector };
     });
     if (enabled !== undefined) await sync();
@@ -232,7 +233,7 @@ export function adminRouter(opts: AppOptions): Router {
     if (!tid.success || !b.success) return res.status(400).json({ error: 'invalid request' });
     const row = await withTenant(tid.data, async (tx) => {
       const u = await tx.query('UPDATE tenants SET llm_monthly_token_budget = $1 RETURNING id, llm_monthly_token_budget', [b.data.monthlyTokens]);
-      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'tenant.llm_budget', target: tid.data, detail: b.data });
+      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: 'tenant.llm_budget', target: tid.data, detail: b.data });
       return u.rows[0];
     });
     if (!row) return res.status(404).json({ error: 'tenant not found' });
@@ -248,7 +249,7 @@ export function adminRouter(opts: AppOptions): Router {
         `UPDATE api_keys SET revoked_at = now() WHERE key_prefix = $1 AND revoked_at IS NULL RETURNING id, key_prefix, revoked_at`,
         [prefix.data],
       );
-      if (u.rowCount) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'api_key.revoke', target: prefix.data });
+      if (u.rowCount) await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: 'api_key.revoke', target: prefix.data });
       return u.rows;
     });
     if (!rows.length) return res.status(404).json({ error: 'no active key with that prefix for this tenant' });
@@ -265,7 +266,7 @@ export function adminRouter(opts: AppOptions): Router {
     try {
       const row = await withSystem(async (tx) => {
         const created = await insertSource(tx, s);
-        await recordAudit(tx, { actor: 'admin', action: 'source.create', target: created.id, detail: { url: s.url, kind: s.kind } });
+        await recordAudit(tx, { actor: actorOf(req), action: 'source.create', target: created.id, detail: { url: s.url, kind: s.kind } });
         return created;
       });
       await sync();
@@ -312,7 +313,7 @@ export function adminRouter(opts: AppOptions): Router {
       try {
         await withSystem(async (tx) => {
           created = await commitSourceImport(tx, chosen);
-          await recordAudit(tx, { actor: 'admin', action: 'source.import', detail: { format: parsed.format, rows: rows.length, created } });
+          await recordAudit(tx, { actor: actorOf(req), action: 'source.import', detail: { format: parsed.format, rows: rows.length, created } });
         });
       } catch (e: any) {
         if (e.code === '23505') return res.status(409).json({ error: 'Một địa chỉ vừa được đăng ký ở nơi khác; xem trước lại rồi nhập.' });
@@ -326,7 +327,7 @@ export function adminRouter(opts: AppOptions): Router {
               `INSERT INTO tenant_sources (tenant_id, source_id, pack_id) SELECT $1, unnest($2::uuid[]), $3
                ON CONFLICT (tenant_id, source_id, pack_id) DO UPDATE SET enabled = true`,
               [b.data.attach!.tenantId, ids, pack!.id]);
-            await recordAudit(tx, { tenantId: b.data.attach!.tenantId, actor: 'admin', action: 'subscription.bulk_add', target: pack!.id, detail: { count: ids.length, via: 'import' } });
+            await recordAudit(tx, { tenantId: b.data.attach!.tenantId, actor: actorOf(req), action: 'subscription.bulk_add', target: pack!.id, detail: { count: ids.length, via: 'import' } });
             return r2.rowCount ?? 0;
           });
         }
@@ -374,7 +375,7 @@ export function adminRouter(opts: AppOptions): Router {
          RETURNING *`,
         [tid.data, b.data.sourceId, pack.id, packConfig],
       );
-      await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'subscription.upsert', target: b.data.sourceId, detail: { packId: pack.id } });
+      await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: 'subscription.upsert', target: b.data.sourceId, detail: { packId: pack.id } });
       return rows[0];
     });
     if (!row) return res.status(404).json({ error: 'tenant not found' });
@@ -389,6 +390,10 @@ export function adminRouter(opts: AppOptions): Router {
     if (!src.rowCount) return res.status(404).json({ error: 'source not found' });
     const jobId = await opts.enqueueCollect(id.data);
     res.status(202).json({ jobId });
+  });
+
+  r.get('/home', async (_req, res) => {
+    res.json(await adminHome());
   });
 
   r.get('/tenants', async (_req, res) => {
@@ -429,7 +434,7 @@ export function adminRouter(opts: AppOptions): Router {
          p.termsNotes !== undefined, p.termsNotes ?? null, p.config ?? null,
          p.sector !== undefined, p.sector === undefined ? null : await canonicalSector(tx, p.sector)],
       );
-      await recordAudit(tx, { actor: 'admin', action: 'source.update', target: id.data, detail: p });
+      await recordAudit(tx, { actor: actorOf(req), action: 'source.update', target: id.data, detail: p });
       return u.rows[0];
     }).catch((e) => { if (e.status === 400) return { __error: e.message }; throw e; });
     if (!row) return res.status(404).json({ error: 'source not found' });
@@ -503,7 +508,7 @@ export function adminRouter(opts: AppOptions): Router {
     if (!tid.success || !sid.success) return res.status(400).json({ error: 'invalid request' });
     const n = await withTenant(tid.data, async (tx) => {
       const d = await tx.query('DELETE FROM tenant_sources WHERE source_id = $1 AND pack_id = $2', [sid.data, String(req.params.packId)]);
-      if (d.rowCount) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'subscription.delete', target: sid.data, detail: { packId: req.params.packId } });
+      if (d.rowCount) await recordAudit(tx, { tenantId: tid.data, actor: actorOf(req), action: 'subscription.delete', target: sid.data, detail: { packId: req.params.packId } });
       return d.rowCount ?? 0;
     });
     if (!n) return res.status(404).json({ error: 'subscription not found' });

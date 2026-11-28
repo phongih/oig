@@ -4,6 +4,7 @@ import { ago, hostOf, when, PACK_LABEL } from '../format';
 import { useApi } from '../hooks';
 import { go } from '../router';
 import { Loading, Notice, PageHead, SectorOptions } from '../ui';
+import { confirmDialog } from '../dialog';
 
 // ── Types ───────────────────────────────────────────────────
 
@@ -176,7 +177,8 @@ export function EvalSet({ session, id }: { session: Session; id: string }) {
     } catch (e2) { say('error', (e2 as Error).message); }
   }
   async function startRun(mode: 'rules' | 'llm') {
-    if (mode === 'llm' && !confirm(`Chạy với AI cho ${data!.items.length} tin. Ước tính khoảng ${(data!.items.length * 2500).toLocaleString('vi-VN')} token (tin đã chạy trước đó với cùng prompt không tốn thêm). Không tính vào ngân sách của tenant. Tiếp tục?`)) return;
+    if (mode === 'llm' && !(await confirmDialog({ title: `Chạy với AI cho ${data!.items.length} tin?`, confirmLabel: 'Chạy với AI',
+      body: <p>Ước tính khoảng {(data!.items.length * 2500).toLocaleString('vi-VN')} token. Tin đã chạy trước đó với cùng prompt không tốn thêm. Không tính vào ngân sách của tenant.</p> }))) return;
     try {
       await api(session, `/v1/admin/eval/sets/${id}/runs`, { method: 'POST', body: { mode, note: note || undefined } });
       setNote(''); setMsg(mode === 'llm' ? { kind: 'info', text: 'Đang chạy với AI. Có thể mất vài phút; bảng bên dưới tự cập nhật.' } : null); reload();
@@ -187,7 +189,8 @@ export function EvalSet({ session, id }: { session: Session; id: string }) {
     catch (e) { say('error', (e as Error).message); }
   }
   async function remove() {
-    if (!confirm(`Xoá bộ “${data!.set.name}” cùng mọi nhãn và lần chạy? Không hoàn tác được. Có thể bấm Tải về trước để giữ bản sao.`)) return;
+    if (!(await confirmDialog({ title: `Xoá bộ “${data!.set.name}”?`, tone: 'danger', confirmLabel: 'Xoá bộ',
+      body: <p>Mọi nhãn và lần chạy sẽ bị xoá, không hoàn tác được. Có thể bấm Tải về trước để giữ bản sao.</p> }))) return;
     await api(session, `/v1/admin/eval/sets/${id}`, { method: 'DELETE' });
     go('/admin/eval');
   }
@@ -397,7 +400,7 @@ export function EvalItem({ session, id }: { session: Session; id: string }) {
     } catch (e) { setErr((e as Error).message); }
   }
   async function removeItem() {
-    if (!confirm('Bỏ tin này khỏi bộ đánh giá?')) return;
+    if (!(await confirmDialog({ title: 'Bỏ tin này khỏi bộ đánh giá?', body: <p>Nhãn của tin cũng bị bỏ.</p>, tone: 'danger', confirmLabel: 'Bỏ tin' }))) return;
     await api(session, `/v1/admin/eval/items/${id}`, { method: 'DELETE' });
     go(next ? `/admin/eval/items/${next.id}` : `/admin/eval/${item.set_id}`);
   }

@@ -69,9 +69,13 @@ Giao diện theo bộ nhận diện "hồ sơ phân tích" (thiết kế duyệt
 
 Số signal chờ xác minh hiện trên menu và cập nhật ngay khi xử lý.
 
-### Quản trị (đăng nhập bằng admin token, chỉ qua IAP tunnel)
+### Quản trị (đăng nhập bằng Google tại `https://oig.eduos.vn`)
+
+Quản trị viên bấm **Đăng nhập bằng Google** trên trang đăng nhập. Chỉ email có trong `OIG_ADMIN_EMAILS` và đã được Google xác minh mới vào được; mọi lần từ chối đều ghi audit. Admin token vẫn dùng được, nhưng **chỉ qua IAP tunnel** (localhost): trên domain public, OIG từ chối admin token kể cả khi đúng.
 
 Quản trị chỉ thấy số đếm của tenant, không thấy nội dung signal của tenant (cách ly bằng RLS).
+
+**Tổng quan** — trang đầu tiên sau khi đăng nhập: hoạt động 24 giờ qua, **Việc cần làm** (nguồn lỗi, tenant thiếu cấu hình, ngân sách AI sắp hết, Pack nháp hoặc chưa đánh giá; mỗi việc có liên kết tới chỗ xử lý), bảng tenant với mức sẵn sàng và lượng AI đã dùng, sức khoẻ nguồn.
 
 **Nguồn**
 - Thêm theo mẫu: Feed RSS/Atom, Website (tự tìm feed cùng host), Trang web (theo dõi thay đổi, có CSS selector), Subreddit, Tìm kiếm Reddit, Tìm kiếm Hacker News, Tìm kiếm GitHub. Thêm mẫu mới là thêm một mục trong `src/core/engine/templates.ts`.
@@ -84,7 +88,8 @@ Quản trị chỉ thấy số đếm của tenant, không thấy nội dung sig
 
 **Tenant**
 - **Mở tenant mới (wizard 6 bước):** thông tin → chọn Pack (chỉ Pack đang bật) → đối tượng theo dõi (có thể chép từ tenant khác) → nguồn (tự gợi ý nguồn cùng ngành đang hoạt động, dán thêm CSV) → ngân sách AI (ước tính từ lượng tin thực tế của các nguồn đã chọn) → xác nhận kèm cảnh báo. Mọi thứ được tạo trong **một transaction**: lỗi ở đâu cũng không để lại tenant hay nguồn dở dang. Key hiện một lần kèm lệnh kết nối mẫu.
-- **Mức sẵn sàng** trên trang tenant: đang hoạt động, hệ thống của tenant đã dùng key, đã gắn nguồn, nguồn chạy bình thường, đã khai báo đối tượng, ngân sách AI (còn hay đã hết), Pack đã có điểm đánh giá, đã có signal.
+- **Trang tenant** chia 4 tab: Tổng quan, Nguồn, Đối tượng theo dõi, API key.
+- **Mức sẵn sàng** (tab Tổng quan), mỗi mục chưa đạt có nút xử lý ngay (Cấp key, Gắn nguồn, Đặt ngân sách AI, Mở Đánh giá…): đang hoạt động, hệ thống của tenant đã dùng key, đã gắn nguồn, nguồn chạy bình thường, đã khai báo đối tượng, ngân sách AI (còn hay đã hết), Pack đã có điểm đánh giá, đã có signal.
 - Cấp và thu hồi API key (key chỉ hiện một lần; có thời điểm dùng gần nhất), đặt ngân sách AI.
 - **Cấu hình Pack chung:** ví dụ danh sách trường theo dõi của SNA khai báo một lần, áp dụng cho mọi nguồn gắn với Pack đó. Cấu hình riêng của một nguồn ghi đè; "Bỏ cấu hình riêng" đưa nguồn về dùng cấu hình chung.
 - **Ngừng hoạt động:** mọi key mất tác dụng ngay, OIG ngừng thu thập và phân tích cho tenant, dữ liệu được giữ. Kích hoạt lại được bất cứ lúc nào. Không xoá tenant qua console hay API.
@@ -191,9 +196,17 @@ cd ~/oig && git pull && sudo docker compose build && sudo docker compose up -d
 ```
 > Chỉ chạy `docker compose` bên trong `~/oig`. Chạy nhầm thư mục có thể ảnh hưởng các stack khác trên VM.
 
-**Public (`https://oig.eduos.vn`):** Nginx của host (TLS Let's Encrypt) proxy sang `127.0.0.1:8088`. Chỉ console tenant và `/v1/*` được public. `/v1/admin/*` bị chặn ở hai lớp: Nginx của host trả 404, và Nginx của OIG từ chối mọi request mang header `X-OIG-Via` (proxy public luôn gắn header này). Cấu hình mẫu: `deploy/public-proxy/oig.eduos.vn.conf`.
+**Public (`https://oig.eduos.vn`):** Nginx của host (TLS Let's Encrypt) proxy sang `127.0.0.1:8088` và luôn gắn header `X-OIG-Via: public`. Cấu hình mẫu: `deploy/public-proxy/oig.eduos.vn.conf`.
 
-**Quản trị (chỉ qua IAP tunnel)**, từ máy của bạn:
+**Quản trị qua domain public (Google):**
+- `/v1/auth/*`: đăng nhập Google (OIDC authorization code + PKCE S256, `state` dùng một lần trong 10 phút, `nonce`). Kiểm tra `iss`, `aud`, `exp`, `nonce`, `email_verified` và danh sách `OIG_ADMIN_EMAILS`. Rate limit 10 request/phút ở Nginx.
+- Phiên là cookie `oig_admin` (HttpOnly, Secure, SameSite=Strict); DB chỉ lưu sha256 của cookie. Hết hạn sau 12 giờ, hoặc sau 120 phút không dùng. Đăng xuất thu hồi phiên ngay.
+- `/v1/admin/*` từ public: không có cookie → 404 ở Nginx; có admin token → 401 (token không được nhận qua public); thao tác ghi bằng cookie phải kèm header `X-OIG-Admin: 1` (chống CSRF).
+- Audit ghi `admin:<email>` cho mọi thao tác.
+
+Tạo OAuth client: GCP Console → APIs & Services → Credentials → OAuth client ID → *Web application*, Authorized redirect URI `https://oig.eduos.vn/v1/auth/google/callback`. Điền `OIG_GOOGLE_CLIENT_ID`, `OIG_GOOGLE_CLIENT_SECRET`, `OIG_ADMIN_EMAILS`, `OIG_PUBLIC_URL` vào `.env`.
+
+**Quản trị qua IAP tunnel (admin token, dự phòng)**, từ máy của bạn:
 ```bash
 gcloud compute ssh ogc --zone asia-southeast1-c --tunnel-through-iap \
   --ssh-flag="-L 8088:127.0.0.1:8088" --ssh-flag="-N"
@@ -216,7 +229,10 @@ npm run oig -- llm-ping                               # kiểm tra kết nối A
 | `DATABASE_URL` | Role ứng dụng `oig_app` (không BYPASSRLS), dùng cho api và worker |
 | `DATABASE_ADMIN_URL` | Role chủ sở hữu `oig_owner`, chỉ dùng cho migration |
 | `REDIS_URL` | Hàng đợi BullMQ và rate limit |
-| `OIG_ADMIN_TOKEN` | Token quản trị, chuỗi ngẫu nhiên ≥ 32 ký tự |
+| `OIG_ADMIN_TOKEN` | Token quản trị, chuỗi ngẫu nhiên ≥ 32 ký tự (chỉ nhận qua IAP tunnel) |
+| `OIG_PUBLIC_URL` | URL public, ví dụ `https://oig.eduos.vn` (dùng để dựng redirect URI) |
+| `OIG_GOOGLE_CLIENT_ID`, `OIG_GOOGLE_CLIENT_SECRET` | OAuth client của Google cho đăng nhập quản trị |
+| `OIG_ADMIN_EMAILS` | Danh sách email quản trị, phân cách bằng dấu phẩy. Để trống thì tắt đăng nhập Google |
 | `OIG_USER_AGENT`, `OIG_FETCH_TIMEOUT_MS`, `OIG_FETCH_MAX_BYTES`, `OIG_DEFAULT_MIN_INTERVAL_MS` | Hành vi thu thập |
 | `OIG_LLM_PROVIDER`, `OIG_LLM_API_KEY`, `OIG_LLM_MODEL`, `OIG_LLM_BASE_URL`, `OIG_LLM_TIMEOUT_MS` | AI (`none` mặc định, `groq`, `openai`, `openai-compatible`) |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | Reddit Data API (OAuth app-only) |
@@ -227,7 +243,17 @@ Mọi bí mật chỉ nằm trong `.env`, không commit, không in ra log.
 
 ## API
 
-Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:read` và/hoặc `signals:write`. `/v1/admin/*` dùng admin token và không public.
+Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:read` và/hoặc `signals:write`. `/v1/admin/*` dùng phiên Google (cookie) hoặc admin token (chỉ qua IAP tunnel).
+
+### Đăng nhập quản trị
+
+| Method | Path | Mô tả |
+| --- | --- | --- |
+| GET | `/v1/auth/config` | Đăng nhập Google có bật không |
+| GET | `/v1/auth/google/start?returnTo=#/admin…` | Chuyển sang Google |
+| GET | `/v1/auth/google/callback` | Google gọi lại; tạo phiên rồi chuyển về console |
+| GET | `/v1/auth/me` | Email của phiên hiện tại |
+| POST | `/v1/auth/logout` | Thu hồi phiên (cần `X-OIG-Admin: 1`) |
 
 ### Tenant
 
@@ -250,6 +276,7 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 
 | Method | Path | Mô tả |
 | --- | --- | --- |
+| GET | `/v1/admin/home` | Tổng quan quản trị: hoạt động 24h, việc cần làm, tenant, nguồn, Pack (chỉ số đếm) |
 | GET, POST | `/v1/admin/tenants` | Danh sách (chỉ số đếm); tạo tenant + key đầu tiên |
 | GET | `/v1/admin/onboarding/suggest?packs=` | Gợi ý cho wizard: nguồn cùng ngành kèm tình trạng và lượng tin/ngày, tenant để chép cấu hình |
 | POST | `/v1/admin/onboarding/estimate` | Ước tính ngân sách AI cho một tập nguồn |

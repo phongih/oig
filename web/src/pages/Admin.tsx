@@ -3,6 +3,8 @@ import { api, downloadFile, type Session } from '../api';
 import { ago, hostOf, when, PACK_LABEL } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice, PageHead, SectorOptions, Segmented } from '../ui';
+import { editBudget } from '../tenantActions';
+import { RowMenu } from '../ui';
 
 // ── Sources ─────────────────────────────────────────────────
 
@@ -170,8 +172,11 @@ export function AdminSources({ session }: { session: Session }) {
                     <td data-label="Tenant" className="num">{Number(s.subscribers)}</td>
                     <td data-label="Gần nhất" className="nowrap" title={s.last_decision_at ?? ''}>{ago(s.last_decision_at)}</td>
                     <td className="row-actions">
-                      <button className="btn btn-small" onClick={() => collect(s)} disabled={!s.enabled}>Thu thập ngay</button>
-                      <button className="btn btn-small btn-quiet" onClick={() => toggle(s)}>{s.enabled ? 'Tạm dừng' : 'Bật lại'}</button>
+                      <RowMenu label={`Thao tác cho ${s.name}`} items={[
+                        { label: 'Thu thập ngay', run: () => collect(s), disabled: !s.enabled },
+                        { label: s.enabled ? 'Tạm dừng' : 'Bật lại', run: () => toggle(s) },
+                        { label: 'Mở chi tiết', run: () => { location.hash = `#/admin/sources/${s.id}`; } },
+                      ]} />
                     </td>
                   </tr>
                 );
@@ -211,24 +216,8 @@ export function AdminTenants({ session }: { session: Session }) {
     const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${t.id}/api-keys`, { method: 'POST', body: { label: 'console', scopes: ['signals:read', 'signals:write'] } });
     setNewKey(r.apiKey); reload();
   }
-  async function revoke(t: TenantRow) {
-    const prefix = prompt(`Thu hồi key của ${t.name}. Nhập 8 ký tự prefix (phần sau "oig_"):`)?.trim();
-    if (!prefix) return;
-    try { await api(session, `/v1/admin/tenants/${t.id}/api-keys/${prefix}/revoke`, { method: 'POST' }); reload(); }
-    catch (e2) { alert((e2 as Error).message); }
-  }
   async function budget(t: TenantRow) {
-    const v = prompt(
-      `Ngân sách token AI mỗi tháng cho ${t.name}.\nVí dụ: 2000000 (2 triệu token, khoảng vài trăm tài liệu). Nhập 0 để tắt AI.`,
-      String(t.llm_monthly_token_budget),
-    );
-    if (v === null) return;
-    const monthlyTokens = Number(v.replace(/\D/g, ''));
-    if (!Number.isFinite(monthlyTokens)) return;
-    if (monthlyTokens > 0 && monthlyTokens < 10_000 &&
-        !confirm(`${monthlyTokens.toLocaleString('vi-VN')} token chỉ đủ cho dưới 5 tài liệu (mỗi tài liệu khoảng 2.000–3.000 token). Vẫn đặt mức này?`)) return;
-    await api(session, `/v1/admin/tenants/${t.id}/llm-budget`, { method: 'PUT', body: { monthlyTokens } });
-    reload();
+    if (await editBudget(session, t)) reload();
   }
 
   if (loading && !data) return <Loading />;
@@ -249,7 +238,6 @@ export function AdminTenants({ session }: { session: Session }) {
               <td data-label="Ngân sách AI">{t.llm_monthly_token_budget > 0 ? `${t.llm_monthly_token_budget.toLocaleString('vi-VN')} token` : <span className="muted">Tắt</span>}</td>
               <td className="row-actions">
                 <button className="btn btn-small" onClick={() => issue(t)}>Cấp key</button>
-                <button className="btn btn-small btn-quiet" onClick={() => revoke(t)}>Thu hồi key</button>
                 <button className="btn btn-small btn-quiet" onClick={() => budget(t)}>Ngân sách AI</button>
               </td>
             </tr>

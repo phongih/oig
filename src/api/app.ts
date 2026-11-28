@@ -1,3 +1,4 @@
+import { authRouter, type GoogleAuthConfig } from './admin-auth.js';
 import type { LlmProvider } from '../core/llm/types.js';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { db } from '../lib/db.js';
@@ -16,6 +17,8 @@ export interface AppOptions {
   syncSchedules?: () => Promise<void>;
   /** LLM for evaluation runs (not charged to tenants). Null/absent: AI runs unavailable. */
   evalLlm?: LlmProvider | null;
+  /** Google sign-in for the admin console on the public domain. */
+  googleAuth?: GoogleAuthConfig;
   /** Tests: finish evaluation runs before responding. */
   awaitEvalRuns?: boolean;
 }
@@ -23,7 +26,8 @@ export interface AppOptions {
 export function createApp(opts: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  // Behind OIG's Nginx (Docker network) and, for the public domain, the host Nginx.
+  app.set('trust proxy', 'loopback, uniquelocal');
   app.use(express.json({ limit: '256kb' }));
 
   app.get('/health', async (_req, res) => {
@@ -35,6 +39,7 @@ export function createApp(opts: AppOptions) {
     }
   });
 
+  app.use('/v1/auth', authRouter(opts.googleAuth));
   app.use('/v1/admin', adminRouter(opts));
   app.use('/v1', tenantRouter());
 
