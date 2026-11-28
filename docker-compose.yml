@@ -1,0 +1,71 @@
+# OIG — single-host stack. Not for production until ADR-001 S1 acceptance passes.
+name: oig
+
+x-app: &app
+  build: .
+  image: oig:local
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://oig_app:${OIG_APP_PASSWORD}@postgres:5432/oig
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      OIG_OWNER_PASSWORD: ${OIG_OWNER_PASSWORD:?set OIG_OWNER_PASSWORD}
+      OIG_APP_PASSWORD: ${OIG_APP_PASSWORD:?set OIG_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-oig.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d oig"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    image: oig:local
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://oig_app:${OIG_APP_PASSWORD}@postgres:5432/oig
+      DATABASE_ADMIN_URL: postgres://oig_owner:${OIG_OWNER_PASSWORD}@postgres:5432/oig
+    command: ["node", "dist/cli/migrate.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["node", "dist/api/server.js"]
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8088:80"]
+    volumes: ["./deploy/nginx/oig.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:

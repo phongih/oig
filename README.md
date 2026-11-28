@@ -1,0 +1,156 @@
+# Open Intelligence Gateway (OIG)
+
+Nền tảng độc lập thu thập và phân tích dữ liệu từ nguồn bên ngoài (công khai hoặc được cấp phép), thành intelligence có cấu trúc và truy được nguồn gốc. Thiết kế API-first, multi-tenant, domain-pack.
+
+Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](docs/adr/ADR-001-open-intelligence-gateway-architecture.md)
+
+> Trạng thái: **S0 hoàn tất (chờ ADR Accepted) · S1 đã có code, đang chờ nghiệm thu với nguồn thật.** Chưa dùng cho production.
+
+## Luồng dữ liệu
+
+```
+source ──► PolicyEngine ──► SourceAdapter.fetch ──► evidence (append-only, sha256)
+              │ allow/deny → audit_log                 │
+              ▼                                        ▼
+        robots · allowlist · SSRF ·             SourceAdapter.parse → documents (dedup)
+        rate limit · method                            │
+                                                       ▼  oig_source_subscribers()
+                                     DomainPack.classify (per tenant, RLS-bound tx)
+                                                       │
+                                                       ▼
+                         signals ◄── signal_occurrences ──► documents ──► evidence
+                                                       │
+                                               REST /v1 (API key per tenant)
+```
+
+## Cấu trúc
+
+```
+src/
+├── core/
+│   ├── types.ts              Contract: SourceAdapter, DomainPack, PolicyDecision
+│   ├── governance/           PolicyEngine, robots.txt (RFC 9309), rate limiter, network guard
+│   ├── collection/           raw fetcher (UA, timeout, giới hạn byte) + guarded client
+│   ├── store/                evidence, documents, signals, audit, sources
+│   ├── pipeline/             collect (fetch→evidence→documents), process (packs→signals)
+│   ├── runtime.ts, queue.ts
+├── adapters/                 rss (RSS 2.0 + Atom), http-page  ← thêm adapter ở đây
+├── packs/                    referral  ← thêm Domain Pack ở đây
+├── api/                      Express: /v1 (tenant), /v1/admin
+├── cli/                      migrate, oig (collect-once, packs)
+└── worker.ts                 BullMQ workers + lịch thu thập
+migrations/                   SQL schema + RLS
+deploy/                       postgres init (roles), nginx
+```
+
+## Chạy local
+
+Yêu cầu Node 22+, PostgreSQL 16 và Redis.
+
+```bash
+cp .env.example .env          # điền mật khẩu + OIG_ADMIN_TOKEN (≥ 32 ký tự)
+npm ci
+
+# Postgres: tạo 2 role (xem deploy/postgres-init.sh), sau đó:
+npm run migrate               # dùng DATABASE_ADMIN_URL (oig_owner)
+
+npm run dev:api               # :8080
+npm run dev:worker
+```
+
+Hoặc chạy cả stack bằng Docker Compose (Nginx bind vào `127.0.0.1:8088`):
+
+```bash
+docker compose up -d --build
+docker compose logs -f worker
+```
+
+## Dùng thử: tenant → nguồn → signal
+
+```bash
+A="authorization: Bearer $OIG_ADMIN_TOKEN"; H=http://localhost:8080
+
+# 1. Tenant (API key chỉ hiện một lần)
+curl -XPOST $H/v1/admin/tenants -H "$A" -H 'content-type: application/json' \
+  -d '{"slug":"sna","name":"SNA"}'
+
+# 2. Nguồn (vùng chia sẻ). Ghi lại kết quả review ToS vào termsNotes.
+curl -XPOST $H/v1/admin/sources -H "$A" -H 'content-type: application/json' \
+  -d '{"kind":"rss","name":"Example blog","url":"https://example.com/feed.xml","fetchIntervalMinutes":60,"termsNotes":"RSS công khai, ToS cho phép"}'
+
+# 3. Tenant đăng ký nguồn qua một Domain Pack
+curl -XPOST $H/v1/admin/tenants/<tenantId>/subscriptions -H "$A" -H 'content-type: application/json' \
+  -d '{"sourceId":"<sourceId>","packId":"referral"}'
+
+# 4. Thu thập ngay (bình thường worker tự chạy theo lịch)
+curl -XPOST $H/v1/admin/sources/<sourceId>/collect -H "$A"
+#    hoặc đồng bộ, không qua queue:
+npm run oig -- collect-once <sourceId>
+
+# 5. Đọc kết quả bằng API key của tenant
+curl $H/v1/signals -H "authorization: Bearer <apiKey>"
+curl $H/v1/signals/<id> -H "authorization: Bearer <apiKey>"     # kèm provenance
+curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
+  -H 'content-type: application/json' -d '{"status":"verified","note":"đã kiểm tra"}'
+```
+
+## API
+
+| Method | Path | Scope | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/health` | — | DB health |
+| GET | `/v1/me` | key | Tenant hiện tại |
+| GET | `/v1/packs` | key | Domain Pack đã đăng ký |
+| GET | `/v1/sources` | key | Nguồn tenant đang theo dõi |
+| GET | `/v1/signals` | `signals:read` | Lọc `pack, type, status, since`; phân trang `limit, cursor` |
+| GET | `/v1/signals/:id` | `signals:read` | Signal + chuỗi provenance (occurrence → document → evidence → policy decision) |
+| PATCH | `/v1/signals/:id` | `signals:write` | Trạng thái xác minh: `unverified/verified/rejected/expired` (có audit) |
+| POST | `/v1/admin/tenants` | admin | Tạo tenant + API key đầu tiên |
+| POST | `/v1/admin/tenants/:id/api-keys` | admin | Cấp thêm key |
+| POST | `/v1/admin/sources` | admin | Đăng ký nguồn |
+| POST | `/v1/admin/tenants/:id/subscriptions` | admin | Gắn nguồn + pack cho tenant |
+| POST | `/v1/admin/sources/:id/collect` | admin | Đưa vào hàng đợi thu thập |
+| GET | `/v1/admin/audit` | admin | Audit hệ thống (quyết định fetch) |
+
+## Governance (ADR-001 §2.4)
+
+Mọi request, kể cả từng bước redirect, đều đi qua `PolicyEngine.evaluate()`. Rule đầu tiên trả về deny sẽ thắng:
+
+1. Nguồn phải `enabled`.
+2. Chỉ cho phép `http(s)`; không chấp nhận credential nằm trong URL.
+3. Host phải đã đăng ký cho nguồn (hoặc nằm trong `config.allowedHosts`). Redirect sang host lạ bị chặn.
+4. `browser` bị tắt cho tới khi có `allow_browser` kèm lý do.
+5. Network guard: chặn loopback, mạng private, link-local và metadata endpoint (chống SSRF).
+6. robots.txt theo RFC 9309. 5xx hoặc lỗi mạng thì **fail closed**. Chỉ nguồn `authorized` mới được bỏ qua robots.txt.
+7. Rate limit theo host (mặc định 5 giây/request). Job bị dời lại chứ không thất bại.
+
+Cách ly tenant được ép bằng **PostgreSQL RLS** (`app.tenant_id`). Role `oig_app` không có `BYPASSRLS`. Chỉ có ba hàm `SECURITY DEFINER` hẹp được vượt RLS: tra API key, danh sách subscriber của một nguồn, và danh sách nguồn active. Bảng evidence là append-only, được ép bằng trigger. Retention chỉ xoá raw body, còn hash/URL/thời điểm được giữ lại.
+
+## Mở rộng không sửa Core
+
+**Adapter mới:** implement `SourceAdapter` trong `src/adapters/x.ts` rồi thêm một dòng vào `src/adapters/index.ts`. Adapter chỉ được gọi mạng qua `ctx.fetch`.
+
+**Domain Pack mới:** implement `DomainPack` trong `src/packs/<id>/index.ts` rồi thêm một dòng vào `src/packs/index.ts`. Pack trả về `SignalDraft[]` và không truy cập DB; Core tự ghi signal kèm provenance.
+
+## Test
+
+```bash
+npm run test:unit
+# Integration (Postgres thật, app role + owner role):
+OIG_TEST_DATABASE_URL=postgres://oig_app:...@localhost/oig_test \
+OIG_TEST_DATABASE_ADMIN_URL=postgres://oig_owner:...@localhost/oig_test npm test
+```
+
+Integration test kiểm tra: provenance chain, dedup khi re-fetch, version mới khi nội dung đổi, **đọc/ghi chéo tenant bị RLS chặn**, audit khi đổi trạng thái, cursor pagination, robots deny, redirect sang host lạ, evidence append-only, và validate input admin.
+
+## Nghiệm thu S1 — việc còn lại
+
+- [ ] Chạy `collect-once` với ít nhất một nguồn RSS thật từ môi trường có Internet. Môi trường build hiện tại chặn hầu hết website bên ngoài.
+- [ ] Thay `DEFAULT_PATTERNS` trong `src/packs/referral/index.ts` bằng pattern thật lấy từ script v1/v2.
+- [ ] Review ToS cho từng nguồn của Referral Pack trước khi đăng ký nguồn.
+
+## Giới hạn đã biết (để cho S2/S3)
+
+- Network guard kiểm DNS trước khi fetch, nhưng chưa pin IP vào kết nối, nên vẫn còn khe hở DNS-rebinding. Sẽ dùng undici `connect.lookup` ở S2.
+- Pattern regex của tenant được giới hạn độ dài/số lượng nhưng chưa chạy sandbox, nên vẫn có rủi ro ReDoS. Hiện tại chỉ admin mới đặt được pattern.
+- Chưa có language detection, near-duplicate (simhash), entity resolution, LLM adapter (S3); webhooks/alerts (S6).
