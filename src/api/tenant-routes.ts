@@ -61,6 +61,38 @@ export function tenantRouter(): Router {
     res.json({ data: rows });
   });
 
+  r.get('/stats', async (req, res) => {
+    const out = await withTenant(req.tenant!.tenantId, async (tx) => {
+      const byStatus = await tx.query(`SELECT status, count(*)::int AS n FROM signals GROUP BY status`);
+      const byPack = await tx.query(`SELECT pack_id, count(*)::int AS n FROM signals GROUP BY pack_id ORDER BY n DESC`);
+      const recent = await tx.query(
+        `SELECT count(*) FILTER (WHERE first_seen_at >= now() - interval '24 hours')::int AS last24h,
+                count(*) FILTER (WHERE first_seen_at >= now() - interval '7 days')::int AS last7d,
+                count(*) FILTER (WHERE status = 'unverified' AND COALESCE(event_at, first_seen_at) >= now() - interval '48 hours')::int AS fresh_unverified
+           FROM signals`,
+      );
+      const daily = await tx.query(
+        `SELECT to_char(d, 'YYYY-MM-DD') AS day, COALESCE(c.n, 0)::int AS n
+           FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') d
+           LEFT JOIN (SELECT date_trunc('day', first_seen_at) AS day, count(*) AS n FROM signals
+                       WHERE first_seen_at >= date_trunc('day', now()) - interval '13 days' GROUP BY 1) c ON c.day = d
+          ORDER BY d`,
+      );
+      const sources = await tx.query(
+        `SELECT count(*)::int AS n, max(s.last_fetched_at) AS last_fetched_at
+           FROM tenant_sources ts JOIN sources s ON s.id = ts.source_id WHERE ts.enabled`,
+      );
+      return {
+        byStatus: Object.fromEntries(byStatus.rows.map((r) => [r.status, r.n])),
+        byPack: byPack.rows,
+        ...recent.rows[0],
+        daily: daily.rows,
+        sources: sources.rows[0],
+      };
+    });
+    res.json(out);
+  });
+
   r.get('/usage/llm', async (req, res) => {
     const out = await withTenant(req.tenant!.tenantId, async (tx) => {
       const t = await tx.query('SELECT llm_monthly_token_budget AS budget FROM tenants');

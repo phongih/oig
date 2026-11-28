@@ -180,6 +180,33 @@ export function adminRouter(opts: { adminToken: string | undefined; enqueueColle
     res.status(202).json({ jobId });
   });
 
+  r.get('/tenants', async (_req, res) => {
+    const { rows } = await db().query('SELECT * FROM oig_admin_tenants()');
+    res.json({ data: rows });
+  });
+
+  r.get('/sources', async (_req, res) => {
+    const { rows } = await db().query('SELECT * FROM oig_admin_source_overview()');
+    res.json({ data: rows });
+  });
+
+  r.patch('/sources/:id', async (req, res) => {
+    const id = z.uuid().safeParse(req.params.id);
+    const b = z.object({ enabled: z.boolean().optional(), fetchIntervalMinutes: z.number().int().min(5).optional() }).strict().safeParse(req.body);
+    if (!id.success || !b.success) return res.status(400).json({ error: 'invalid request' });
+    const row = await withSystem(async (tx) => {
+      const u = await tx.query(
+        `UPDATE sources SET enabled = COALESCE($2, enabled), fetch_interval_minutes = COALESCE($3, fetch_interval_minutes)
+          WHERE id = $1 RETURNING id, name, enabled, fetch_interval_minutes`,
+        [id.data, b.data.enabled ?? null, b.data.fetchIntervalMinutes ?? null],
+      );
+      if (u.rows[0]) await recordAudit(tx, { actor: 'admin', action: 'source.update', target: id.data, detail: b.data });
+      return u.rows[0];
+    });
+    if (!row) return res.status(404).json({ error: 'source not found' });
+    res.json(row);
+  });
+
   r.get('/audit', async (req, res) => {
     const limit = Math.min(Number(req.query.limit ?? 100) || 100, 500);
     const { rows } = await db().query(

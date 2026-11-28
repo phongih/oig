@@ -1,0 +1,191 @@
+import { useState, type FormEvent } from 'react';
+import { api, type Session } from '../api';
+import { ago, hostOf, when } from '../format';
+import { useApi } from '../hooks';
+import { Loading, Notice, PageHead, Segmented } from '../ui';
+
+// ── Sources ─────────────────────────────────────────────────
+
+interface SourceRow {
+  id: string; kind: string; category: string; name: string; url: string; enabled: boolean;
+  fetch_interval_minutes: number; last_fetched_at: string | null; last_http_status: number | null;
+  documents: string; subscribers: string; last_decision: string | null; last_reason: string | null; last_decision_at: string | null;
+}
+
+function health(s: SourceRow): { tone: 'ok' | 'warn' | 'bad' | 'idle'; text: string } {
+  if (!s.enabled) return { tone: 'idle', text: 'Tạm dừng' };
+  if (!s.last_decision) return { tone: 'idle', text: 'Chưa chạy' };
+  if (s.last_decision === 'deny') {
+    if (s.last_reason?.startsWith('rate_limit')) return { tone: 'warn', text: 'Đang chờ lượt (rate limit)' };
+    if (s.last_reason?.startsWith('config:')) return { tone: 'warn', text: 'Thiếu cấu hình' };
+    return { tone: 'bad', text: 'Bị chặn' };
+  }
+  if (s.last_http_status && s.last_http_status >= 400) return { tone: 'bad', text: `HTTP ${s.last_http_status}` };
+  return { tone: 'ok', text: 'Hoạt động' };
+}
+
+export function AdminSources({ session }: { session: Session }) {
+  const { data, error, loading, reload } = useApi<{ data: SourceRow[] }>(session, '/v1/admin/sources');
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function collect(s: SourceRow) {
+    setMsg(null);
+    try {
+      await api(session, `/v1/admin/sources/${s.id}/collect`, { method: 'POST' });
+      setMsg(`Đã đưa “${s.name}” vào hàng đợi thu thập. Kết quả sẽ hiện sau vài giây khi bạn tải lại.`);
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  async function toggle(s: SourceRow) {
+    await api(session, `/v1/admin/sources/${s.id}`, { method: 'PATCH', body: { enabled: !s.enabled } });
+    reload();
+  }
+
+  if (loading && !data) return <Loading />;
+  if (error) return <Notice kind="error">{error}</Notice>;
+  return (
+    <>
+      <PageHead title="Nguồn"><button className="btn" onClick={reload}>Tải lại</button></PageHead>
+      {msg && <Notice>{msg}</Notice>}
+      <table className="rows">
+        <thead><tr><th>Nguồn</th><th>Tình trạng</th><th className="num">Tài liệu</th><th className="num">Tenant</th><th>Gần nhất</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+        <tbody>
+          {data?.data.map((s) => {
+            const h = health(s);
+            return (
+              <tr key={s.id}>
+                <td><span className="row-title">{s.name}</span><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
+                <td data-label="Tình trạng"><span className={`health health-${h.tone}`}>{h.text}</span>{s.last_reason && h.tone !== 'ok' && <span className="row-sub">{s.last_reason}</span>}</td>
+                <td data-label="Tài liệu" className="num">{Number(s.documents)}</td>
+                <td data-label="Tenant" className="num">{Number(s.subscribers)}</td>
+                <td data-label="Gần nhất" className="nowrap" title={s.last_decision_at ?? ''}>{ago(s.last_decision_at)}</td>
+                <td className="row-actions">
+                  <button className="btn btn-small" onClick={() => collect(s)} disabled={!s.enabled}>Thu thập ngay</button>
+                  <button className="btn btn-small btn-quiet" onClick={() => toggle(s)}>{s.enabled ? 'Tạm dừng' : 'Bật lại'}</button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+// ── Tenants ─────────────────────────────────────────────────
+
+interface TenantRow { id: string; slug: string; name: string; status: string; created_at: string; llm_monthly_token_budget: number; active_keys: string; subscriptions: string; signals: string }
+
+function OneTimeKey({ value, onDone }: { value: string; onDone: () => void }) {
+  return (
+    <div className="onetime" role="alert">
+      <p><strong>API key mới.</strong> Key chỉ hiện một lần. Chép vào trình quản lý mật khẩu ngay.</p>
+      <code className="key">{value}</code>
+      <div className="actions">
+        <button className="btn btn-primary" onClick={() => navigator.clipboard?.writeText(value)}>Chép key</button>
+        <button className="btn" onClick={onDone}>Tôi đã lưu key</button>
+      </div>
+    </div>
+  );
+}
+
+export function AdminTenants({ session }: { session: Session }) {
+  const { data, error, loading, reload } = useApi<{ data: TenantRow[] }>(session, '/v1/admin/tenants');
+  const [newKey, setNewKey] = useState<string | null>(null);
+  const [slug, setSlug] = useState('');
+  const [name, setName] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+
+  async function create(e: FormEvent) {
+    e.preventDefault(); setErr(null);
+    try {
+      const r = await api<{ apiKey: string }>(session, '/v1/admin/tenants', { method: 'POST', body: { slug, name } });
+      setNewKey(r.apiKey); setSlug(''); setName(''); reload();
+    } catch (e2) { setErr((e2 as Error).message); }
+  }
+  async function issue(t: TenantRow) {
+    const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${t.id}/api-keys`, { method: 'POST', body: { label: 'console', scopes: ['signals:read', 'signals:write'] } });
+    setNewKey(r.apiKey); reload();
+  }
+  async function revoke(t: TenantRow) {
+    const prefix = prompt(`Thu hồi key của ${t.name}. Nhập 8 ký tự prefix (phần sau "oig_"):`)?.trim();
+    if (!prefix) return;
+    try { await api(session, `/v1/admin/tenants/${t.id}/api-keys/${prefix}/revoke`, { method: 'POST' }); reload(); }
+    catch (e2) { alert((e2 as Error).message); }
+  }
+  async function budget(t: TenantRow) {
+    const v = prompt(`Ngân sách token AI mỗi tháng cho ${t.name} (0 = tắt):`, String(t.llm_monthly_token_budget));
+    if (v === null) return;
+    const monthlyTokens = Number(v.replace(/\D/g, ''));
+    if (!Number.isFinite(monthlyTokens)) return;
+    await api(session, `/v1/admin/tenants/${t.id}/llm-budget`, { method: 'PUT', body: { monthlyTokens } });
+    reload();
+  }
+
+  if (loading && !data) return <Loading />;
+  if (error) return <Notice kind="error">{error}</Notice>;
+  return (
+    <>
+      <PageHead title="Tenant" />
+      {newKey && <OneTimeKey value={newKey} onDone={() => setNewKey(null)} />}
+      <table className="rows">
+        <thead><tr><th>Tenant</th><th className="num">Key</th><th className="num">Nguồn</th><th className="num">Signal</th><th>Ngân sách AI</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+        <tbody>
+          {data?.data.map((t) => (
+            <tr key={t.id}>
+              <td><span className="row-title">{t.name}</span><span className="row-sub">{t.slug}, {t.id}</span></td>
+              <td data-label="Key" className="num">{Number(t.active_keys)}</td>
+              <td data-label="Nguồn" className="num">{Number(t.subscriptions)}</td>
+              <td data-label="Signal" className="num">{Number(t.signals)}</td>
+              <td data-label="Ngân sách AI">{t.llm_monthly_token_budget > 0 ? `${t.llm_monthly_token_budget.toLocaleString('vi-VN')} token` : <span className="muted">Tắt</span>}</td>
+              <td className="row-actions">
+                <button className="btn btn-small" onClick={() => issue(t)}>Cấp key</button>
+                <button className="btn btn-small btn-quiet" onClick={() => revoke(t)}>Thu hồi key</button>
+                <button className="btn btn-small btn-quiet" onClick={() => budget(t)}>Ngân sách AI</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form className="inline-form" onSubmit={create}>
+        <h2>Tạo tenant</h2>
+        <label className="field"><span>Mã (slug)</span><input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} pattern="[a-z0-9][a-z0-9-]{1,62}" required placeholder="vd: sna" /></label>
+        <label className="field"><span>Tên hiển thị</span><input value={name} onChange={(e) => setName(e.target.value)} required placeholder="vd: SNA Saigon South" /></label>
+        <button className="btn btn-primary">Tạo tenant</button>
+        {err && <p className="form-error" role="alert">{err}</p>}
+      </form>
+    </>
+  );
+}
+
+// ── Audit ───────────────────────────────────────────────────
+
+interface AuditRow { id: number; actor: string; action: string; target: string | null; decision: string | null; reason: string | null; at: string }
+
+export function AdminAudit({ session }: { session: Session }) {
+  const [filter, setFilter] = useState<'all' | 'deny'>('all');
+  const { data, error, loading, reload } = useApi<{ data: AuditRow[] }>(session, '/v1/admin/audit?limit=300');
+  if (loading && !data) return <Loading />;
+  if (error) return <Notice kind="error">{error}</Notice>;
+  const rows = (data?.data ?? []).filter((r) => filter === 'all' || r.decision === 'deny' || r.action === 'fetch.config_error');
+  return (
+    <>
+      <PageHead title="Audit hệ thống">
+        <Segmented label="Lọc" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Tất cả' }, { value: 'deny', label: 'Chỉ bị chặn' }]} />
+        <button className="btn" onClick={reload}>Tải lại</button>
+      </PageHead>
+      <table className="rows compact">
+        <thead><tr><th>Lúc</th><th>Hành động</th><th>Quyết định</th><th>Đối tượng và lý do</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td className="nowrap" title={r.at}>{when(r.at)}</td>
+              <td>{r.action}<span className="row-sub">{r.actor}</span></td>
+              <td data-label="Quyết định">{r.decision ? <span className={r.decision === 'allow' ? 'ok' : 'bad'}>{r.decision === 'allow' ? 'Cho phép' : 'Từ chối'}</span> : <span className="muted">—</span>}</td>
+              <td className="wrap"><span className="row-title">{r.target}</span>{r.reason && <span className="row-sub">{r.reason}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}

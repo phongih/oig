@@ -6,6 +6,23 @@ Kiến trúc: [`docs/adr/ADR-001-open-intelligence-gateway-architecture.md`](doc
 
 > Trạng thái: **S0 đóng · S1 đạt (nguồn thật trên VM OGC) · S2 · S3 đạt (Groq) · S4 đang chạy (HN), chờ credential Reddit.** Chưa dùng cho production.
 
+## OIG Console
+
+Giao diện web (React + TypeScript, thư mục `web/`), do Nginx của OIG phục vụ tại `http://127.0.0.1:8088`.
+
+- **Tenant** (đăng nhập bằng API key): tổng quan, danh sách signal (lọc theo trạng thái và tuổi bài đăng), xác minh kèm ghi chú, **chuỗi bằng chứng** của từng lần xuất hiện (nguồn → bài đăng → lần thu thập kèm hash → quyết định policy), nguồn đang theo dõi, usage AI.
+- **Quản trị** (đăng nhập bằng admin token): tình trạng từng nguồn (hoạt động, bị chặn, thiếu cấu hình) kèm nút thu thập ngay và tạm dừng; tenant (tạo, cấp hoặc thu hồi key, ngân sách AI); audit hệ thống.
+
+Key chỉ được giữ trong `sessionStorage` của tab. Font được tự host; console không gửi request nào ra bên thứ ba và chạy dưới CSP `default-src 'self'`.
+
+**Truy cập từ máy của bạn** (OIG chỉ nghe ở localhost của VM):
+```bash
+ssh -L 8088:127.0.0.1:8088 july@<ip-vm-ogc>
+# rồi mở http://localhost:8088
+```
+
+Phát triển: `npm run dev:api` ở thư mục gốc, và `cd web && npm run dev` (Vite proxy `/v1` sang `:8080`).
+
 ## Luồng dữ liệu
 
 ```
@@ -102,6 +119,7 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | GET | `/v1/me` | key | Tenant hiện tại |
 | GET | `/v1/packs` | key | Domain Pack đã đăng ký |
 | GET | `/v1/sources` | key | Nguồn tenant đang theo dõi |
+| GET | `/v1/stats` | key | Số liệu tổng quan cho console |
 | GET | `/v1/usage/llm` | key | Ngân sách và usage LLM tháng này |
 | GET | `/v1/signals` | `signals:read` | Lọc `pack, type, status, since`; phân trang `limit, cursor` |
 | GET | `/v1/signals/:id` | `signals:read` | Signal + chuỗi provenance (occurrence → document → evidence → policy decision) |
@@ -110,6 +128,9 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | POST | `/v1/admin/tenants/:id/api-keys` | admin | Cấp thêm key |
 | POST | `/v1/admin/tenants/:id/api-keys/:prefix/revoke` | admin | Thu hồi key (prefix = 8 ký tự sau `oig_`) |
 | PUT | `/v1/admin/tenants/:id/llm-budget` | admin | Đặt ngân sách token LLM/tháng (0 = tắt) |
+| GET | `/v1/admin/tenants` | admin | Danh sách tenant (chỉ gồm số đếm) |
+| GET | `/v1/admin/sources` | admin | Nguồn kèm tình trạng, quyết định gần nhất |
+| PATCH | `/v1/admin/sources/:id` | admin | Bật/tạm dừng, đổi chu kỳ |
 | POST | `/v1/admin/sources` | admin | Đăng ký nguồn |
 | POST | `/v1/admin/tenants/:id/subscriptions` | admin | Gắn nguồn + pack cho tenant |
 | POST | `/v1/admin/sources/:id/collect` | admin | Đưa vào hàng đợi thu thập |

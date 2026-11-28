@@ -276,4 +276,31 @@ run('OIG pipeline (integration)', () => {
     expect((await as('ogc', request(app).get('/v1/me'))).status).toBe(200);
     expect((await asAdmin(request(app).post(`/v1/admin/tenants/${tenants.ogc!.id}/api-keys/${prefix}/revoke`))).status).toBe(404);
   });
+
+  it('console endpoints: tenant stats and admin overviews (counts only across tenants)', async () => {
+    const st = await as('sna', request(app).get('/v1/stats'));
+    expect(st.status).toBe(200);
+    expect(st.body.byStatus.verified + st.body.byStatus.unverified).toBe(2);
+    expect(st.body.daily).toHaveLength(14);
+    expect(st.body.daily.at(-1).n).toBe(2);
+    expect(st.body.sources.n).toBe(1);
+    expect((await as('ogc', request(app).get('/v1/stats'))).body.byStatus).toEqual({});
+
+    const t = await asAdmin(request(app).get('/v1/admin/tenants'));
+    const sna = t.body.data.find((x: any) => x.slug === 'sna');
+    expect(sna).toMatchObject({ signals: '2', subscriptions: '1' });
+    expect(Object.keys(sna)).not.toContain('apiKey');
+
+    const s = await asAdmin(request(app).get('/v1/admin/sources'));
+    const feed = s.body.data.find((x: any) => x.id === feedSource);
+    expect(feed).toMatchObject({ last_http_status: 200, subscribers: '1', last_decision: 'allow' });
+    const priv = s.body.data.find((x: any) => x.name === 'Private feed');
+    expect(priv).toMatchObject({ last_decision: 'deny' });
+    expect(priv.last_reason).toMatch(/robots/);
+
+    const off = await asAdmin(request(app).patch(`/v1/admin/sources/${feedSource}`)).send({ enabled: false });
+    expect(off.body.enabled).toBe(false);
+    await asAdmin(request(app).patch(`/v1/admin/sources/${feedSource}`)).send({ enabled: true }).expect(200);
+    expect((await request(app).get('/v1/admin/tenants')).status).toBe(401);
+  });
 });

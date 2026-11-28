@@ -4,3 +4,5 @@ dist
 .env
 test
 docs
+web/node_modules
+web/dist
