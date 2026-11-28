@@ -1,102 +1,115 @@
 import { useState } from 'react';
-import type { Session, Stats } from '../api';
-import { ago, PACK_LABEL } from '../format';
+import { api, type Session } from '../api';
+import { ago, SENTIMENT_LABEL } from '../format';
 import { useApi } from '../hooks';
-import { Loading, Notice, PageHead } from '../ui';
+import { Loading, Notice } from '../ui';
 
-function DailyBars({ daily }: { daily: Stats['daily'] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(1, ...daily.map((d) => d.n));
-  const W = 560, H = 120, gap = 2, bw = (W - gap * (daily.length - 1)) / daily.length;
-  const fmt = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
-  return (
-    <figure className="chart">
-      <figcaption>Signal được phát hiện mỗi ngày, 14 ngày qua</figcaption>
-      <div className="chart-plot">
-        <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label="Biểu đồ cột số signal mới mỗi ngày">
-          <line x1="0" x2={W} y1={H} y2={H} className="axis" />
-          {daily.map((d, i) => {
-            const h = d.n === 0 ? 0 : Math.max(3, (d.n / max) * (H - 8));
-            const x = i * (bw + gap);
-            return (
-              <g key={d.day} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}
-                aria-label={`${fmt(d.day)}: ${d.n} signal`}>
-                <rect x={x} y={0} width={bw} height={H} className="hit" />
-                {h > 0 && <path className={`bar ${hover === i ? 'on' : ''}`}
-                  d={`M${x},${H} V${H - h + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H} Z`} />}
-                {(i === 0 || i === daily.length - 1 || i % 7 === 0) &&
-                  <text x={x + bw / 2} y={H + 14} textAnchor="middle" className="tick">{fmt(d.day)}</text>}
-              </g>
-            );
-          })}
-        </svg>
-        {hover !== null && daily[hover] && (
-          <div className="tooltip" style={{ left: `${((hover + 0.5) / daily.length) * 100}%` }}>
-            <strong>{daily[hover]!.n}</strong> signal<br /><span className="muted">{fmt(daily[hover]!.day)}</span>
-          </div>
-        )}
-      </div>
-      <table className="sr-only">
-        <caption>Signal mới mỗi ngày</caption>
-        <tbody>{daily.map((d) => <tr key={d.day}><th>{d.day}</th><td>{d.n}</td></tr>)}</tbody>
-      </table>
-    </figure>
-  );
+interface Briefing {
+  days: number; generatedAt: string;
+  headline: { text: string; mark?: boolean }[];
+  counts: { new: number; pending: number; negative: number };
+  queue: { id: string; title: string; summary: string | null; entity: string | null; sentiment: string | null; at: string; sourceName: string | null; documentUrl: string | null; topics: string[]; facts: { label: string; value: string }[] }[];
+  entities: { id: string; name: string; packId: string; n: number; negative: number; topics: { id: string; label: string; n: number }[] }[];
+  health: { sources: number; paused: number; lastFetchedAt: string | null; aiBudget: number; aiUsed: number };
 }
 
+const fmt = (n: number) => n.toLocaleString('vi-VN');
+const dm = (d: Date) => d.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
+export const signalsChanged = () => window.dispatchEvent(new Event('oig:signals-changed'));
+
 export function Overview({ session }: { session: Session }) {
-  const { data, error, loading } = useApi<Stats>(session, '/v1/stats');
+  const [days, setDays] = useState(7);
+  const { data, error, loading, reload } = useApi<Briefing>(session, `/v1/briefing?days=${days}`);
+  const [done, setDone] = useState<Record<string, 'verified' | 'rejected'>>({});
+  const [err, setErr] = useState<string | null>(null);
+
+  async function decide(id: string, status: 'verified' | 'rejected') {
+    setErr(null);
+    setDone((d) => ({ ...d, [id]: status }));
+    try { await api(session, `/v1/signals/${id}`, { method: 'PATCH', body: { status } }); signalsChanged(); }
+    catch (e) { setDone((d) => { const n = { ...d }; delete n[id]; return n; }); setErr((e as Error).message); }
+  }
+
   if (loading && !data) return <Loading />;
-  if (error) return <Notice kind="error">Không tải được số liệu: {error}</Notice>;
-  if (!data) return null;
-  const total = Object.values(data.byStatus).reduce((a, b) => a + (b ?? 0), 0);
+  if (error || !data) return <Notice kind="error">{error ?? 'Không tải được bản tin'}</Notice>;
+  const to = new Date(data.generatedAt), from = new Date(to.getTime() - (days - 1) * 86400_000);
+  const queue = data.queue.filter((q) => !done[q.id]);
+  const decided = Object.keys(done).length;
+  const pending = Math.max(0, data.counts.pending - decided);
+  const h = data.health;
 
   return (
-    <>
-      <PageHead title={`Chào ${session.label}`}>
-        <span className="muted">
-          {data.sources.n} nguồn đang theo dõi, lần thu thập gần nhất {ago(data.sources.last_fetched_at)}
-        </span>
-      </PageHead>
+    <div className="briefing">
+      <div className="briefing-meta">
+        <p>{days === 7 ? 'Tuần' : `${days} ngày`} từ {dm(from)} đến {to.toLocaleDateString('vi-VN')}, cập nhật {ago(data.generatedAt)}</p>
+        <div className="period" role="group" aria-label="Khoảng thời gian">
+          {[7, 30].map((d) => <button key={d} aria-pressed={days === d} onClick={() => { setDays(d); setDone({}); }}>{d} ngày</button>)}
+        </div>
+      </div>
+      <h1 className="briefing-lead serif">{data.headline.map((s, i) => (s.mark ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>))}</h1>
+      {err && <Notice kind="error">{err}</Notice>}
 
-      <section className="lead">
-        {data.fresh_unverified > 0 ? (
-          <p className="lead-line">
-            <a href="#/signals?status=unverified&posted=48">{data.fresh_unverified} signal mới trong 48 giờ</a> đang chờ bạn xác minh.
-          </p>
-        ) : data.last24h > 0 ? (
-          <>
-            <p className="lead-line">Không có bài đăng nào trong 48 giờ qua cần xác minh.</p>
-            <p className="muted lead-note">
-              OIG phát hiện <a href="#/signals">{data.last24h} signal trong 24 giờ qua</a>, nhưng các bài chứa chúng đã đăng từ trước đó.
-              Signal của bài đăng hơn 48 giờ được tự chuyển sang Hết hạn{data.byStatus.expired ? ` (hiện có ${data.byStatus.expired})` : ''}.
-            </p>
-          </>
-        ) : (
-          <p className="lead-line">Không có bài đăng nào trong 48 giờ qua cần xác minh.</p>
-        )}
-      </section>
-
-      <dl className="figures">
-        <div><dt>Phát hiện 24 giờ qua</dt><dd>{data.last24h}</dd></div>
-        <div><dt>Phát hiện 7 ngày qua</dt><dd>{data.last7d}</dd></div>
-        <div><dt>Đã xác minh</dt><dd>{data.byStatus.verified ?? 0}</dd></div>
-        <div><dt>Tổng signal</dt><dd>{total}</dd></div>
-      </dl>
-
-      <DailyBars daily={data.daily} />
-
-      {data.byPack.length > 0 && (
-        <section>
-          <h2>Theo Domain Pack</h2>
-          <ul className="plain-list">
-            {data.byPack.map((p) => (
-              <li key={p.pack_id}><a href={`#/signals?pack=${p.pack_id}`}>{PACK_LABEL[p.pack_id] ?? p.pack_id}</a><span className="num">{p.n}</span></li>
-            ))}
-          </ul>
+      <div className="briefing-cols">
+        <section aria-labelledby="q-h" className="briefing-queue">
+          <div className="section-head">
+            <h2 id="q-h">Cần bạn xác minh</h2>
+            {pending > 0 && <a href="#/signals?status=unverified">Mở hộp signal ({fmt(pending)})</a>}
+          </div>
+          {queue.length === 0 ? (
+            <p className="empty-note">{decided ? 'Đã xử lý hết các signal quan trọng nhất. ' : 'Không có signal nào chờ xác minh. '}
+              {pending > 0 ? <a href="#/signals?status=unverified">Xem {fmt(pending)} signal còn lại</a> : 'OIG sẽ báo ở đây khi có tin mới.'}</p>
+          ) : queue.map((q) => (
+            <article key={q.id} className="q-item">
+              <p className="q-meta"><strong>{q.entity ?? 'Signal'}</strong>{q.topics.length ? `, ${q.topics.join(', ')}` : ''}{q.sourceName ? `, ${q.sourceName}` : ''}, {ago(q.at)}
+                {q.sentiment === 'negative' && <span className="sent-neg"> {SENTIMENT_LABEL.negative}</span>}</p>
+              <h3 className="serif"><a href={`#/signals?status=unverified&id=${q.id}`}>{q.title}</a></h3>
+              {q.summary && <p className="q-summary">{q.summary}</p>}
+              <div className="q-actions">
+                {q.facts.map((f) => <span key={f.label + f.value} className="q-fact">{f.label} <mark>{f.value}</mark></span>)}
+                <span className="q-spacer" />
+                <button className="btn btn-primary" onClick={() => decide(q.id, 'verified')}>Xác nhận</button>
+                <button className="btn" onClick={() => decide(q.id, 'rejected')}>Bác bỏ</button>
+              </div>
+            </article>
+          ))}
+          {decided > 0 && queue.length > 0 && <p className="muted small">Đã xử lý {decided} signal trong phiên này.</p>}
         </section>
-      )}
-    </>
+
+        <aside className="briefing-side">
+          <section aria-labelledby="e-h">
+            <div className="section-head"><h2 id="e-h">Theo đối tượng</h2></div>
+            {data.entities.length === 0 ? <p className="empty-note">Chưa có tin nào gắn với đối tượng theo dõi trong khoảng này.</p> : (
+              <ul className="ent-list">
+                {data.entities.map((e) => (
+                  <li key={`${e.packId}:${e.id}`}>
+                    <a href={`#/signals?school=${encodeURIComponent(e.id)}`}>
+                      <span className="ent-name">{e.name}</span><span className="ent-n">{e.n}</span>
+                      <span className="ent-topics">{e.topics.slice(0, 3).map((t) => `${t.label} ${t.n}`).join(', ')}
+                        {e.negative > 0 && <span className="sent-neg"> ({e.negative} tiêu cực)</span>}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a className="small" href="#/market">Mở ma trận đối tượng × chủ đề</a>
+          </section>
+
+          <section aria-labelledby="h-h" className="health-card">
+            <h2 id="h-h">Tình trạng theo dõi</h2>
+            <p><span className={`dot ${h.sources && !h.paused ? 'dot-ok' : 'dot-warn'}`} aria-hidden="true" />
+              {h.sources ? `${fmt(h.sources - h.paused)} nguồn đang thu thập` : 'Chưa có nguồn nào'}{h.paused ? `, ${h.paused} tạm dừng` : ''}</p>
+            <p className="muted">Lần thu thập gần nhất {ago(h.lastFetchedAt)}</p>
+            {h.aiBudget > 0 ? (
+              <>
+                <p>AI tháng này: {fmt(h.aiUsed)} / {fmt(h.aiBudget)} token</p>
+                <div className="meter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (h.aiUsed / h.aiBudget) * 100)}%` }} /></div>
+                {h.aiUsed >= h.aiBudget && <p className="small sent-neg">Đã hết ngân sách AI tháng này; tin mới được phân loại bằng quy tắc.</p>}
+              </>
+            ) : <p className="muted">AI đang tắt: tin được phân loại bằng quy tắc từ khoá.</p>}
+            <button className="btn btn-quiet btn-small" onClick={reload}>Tải lại</button>
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }

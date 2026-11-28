@@ -20,7 +20,7 @@ import { Usage } from './pages/Usage';
 import { go, match, useRoute } from './router';
 
 const TENANT_NAV = [
-  { href: '/', label: 'Tổng quan' },
+  { href: '/', label: 'Bản tin' },
   { href: '/signals', label: 'Signal' },
   { href: '/market', label: 'Thị trường' },
   { href: '/sources', label: 'Nguồn' },
@@ -38,6 +38,15 @@ export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
   const route = useRoute();
   const [, setNamesLoaded] = useState(0);
+  const [pending, setPending] = useState(0);
+  // Unverified count for the tenant menu; refreshed on navigation and whenever a page reports a change.
+  useEffect(() => {
+    if (session?.mode !== 'tenant') return;
+    const load = () => api<{ byStatus: Record<string, number> }>(session, '/v1/stats').then((s) => setPending(s.byStatus.unverified ?? 0)).catch(() => undefined);
+    load();
+    window.addEventListener('oig:signals-changed', load);
+    return () => window.removeEventListener('oig:signals-changed', load);
+  }, [session, route.split('?')[0]]);
   // Imported packs have names the console cannot know in advance.
   useEffect(() => {
     if (!session) return;
@@ -81,6 +90,30 @@ export function App() {
     else page = <Overview session={session} />;
   }
 
+  const signOut = () => { saveSession(null); setSession(null); go('/'); };
+  if (session.mode === 'tenant') {
+    return (
+      <div className="t-shell">
+        <a href="#main" className="skip">Bỏ qua điều hướng</a>
+        <header className="t-bar">
+          <div className="t-bar-inner">
+            <a className="t-brand" href="#/" aria-label="OIG, về Bản tin">OIG</a>
+            <span className="t-tenant">{session.label}</span>
+            <nav aria-label="Điều hướng chính" className="t-nav">
+              {nav.map((n) => (
+                <a key={n.href} href={`#${n.href}`} aria-current={active(n.href) ? 'page' : undefined}>
+                  {n.label}{n.href === '/signals' && pending > 0 && <span className="t-count" aria-label={`${pending} chưa xác minh`}>{pending}</span>}
+                </a>
+              ))}
+            </nav>
+            <button className="t-signout" onClick={signOut}>Đăng xuất</button>
+          </div>
+        </header>
+        <main id="main" className="t-main">{page}</main>
+      </div>
+    );
+  }
+
   return (
     <div className="shell">
       <a href="#main" className="skip">Bỏ qua điều hướng</a>
@@ -90,7 +123,7 @@ export function App() {
         <ul>
           {nav.map((n) => <li key={n.href}><a href={`#${n.href}`} aria-current={active(n.href) ? 'page' : undefined}>{n.label}</a></li>)}
         </ul>
-        <button className="btn btn-quiet signout" onClick={() => { saveSession(null); setSession(null); go('/'); }}>Đăng xuất</button>
+        <button className="btn btn-quiet signout" onClick={signOut}>Đăng xuất</button>
       </nav>
       <main id="main" className="content">{page}</main>
     </div>

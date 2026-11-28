@@ -22,9 +22,9 @@ export function when(iso: string | null | undefined): string {
 
 export const STATUS_LABEL: Record<string, string> = {
   unverified: 'Chưa xác minh',
-  verified: 'Đã xác minh',
-  rejected: 'Đã từ chối',
-  expired: 'Hết hạn',
+  verified: 'Đã xác nhận',
+  rejected: 'Đã bác bỏ',
+  expired: 'Đã lưu trữ',
 };
 
 /** Pack display names. Built-in ones here; imported packs are added at login from the API (rememberPackNames). */

@@ -4,6 +4,7 @@ import { withTenant } from '../lib/db.js';
 import { listPacks } from '../packs/index.js';
 import { recordAudit } from '../core/store/audit.js';
 import { requireScope, requireTenant } from './auth.js';
+import { briefing } from './briefing.js';
 
 const listQuery = z.object({
   pack: z.string().optional(),
@@ -140,7 +141,8 @@ export function tenantRouter(): Router {
     if (type) add('type = ?', type);
     if (status) add('status = ?', status);
     if (since) add('first_seen_at >= ?', since);
-    if (school) add("payload->>'school' = ?", school);
+    // Built-in education pack stores the organisation as `school`, declarative packs as `entity`.
+    if (school) add("COALESCE(payload->>'school', payload->>'entity') = ?", school);
     if (topic) add("jsonb_exists(COALESCE(payload->'topics', '[]'::jsonb), ?)", topic);
     if (postedWithinHours) add("COALESCE(event_at, first_seen_at) >= now() - (?::float8 * interval '1 hour')", postedWithinHours);
     if (cursor) {
@@ -182,6 +184,31 @@ export function tenantRouter(): Router {
     });
     if (!out) return res.status(404).json({ error: 'not found' });
     res.json(out);
+  });
+
+  /** Weekly briefing for the console's home page ("Bản tin"). */
+  r.get('/briefing', requireScope('signals:read'), async (req, res) => {
+    const days = Math.min(Math.max(Number(req.query.days ?? 7) || 7, 1), 90);
+    res.json(await briefing(req.tenant!.tenantId, days));
+  });
+
+  /** Verify or reject many signals at once (one audit entry per signal, one transaction). */
+  r.post('/signals/bulk', requireScope('signals:write'), async (req, res) => {
+    const b = z.object({ ids: z.array(uuid).min(1).max(200) }).and(statusBody).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
+    const t = req.tenant!;
+    const ids = [...new Set(b.data.ids)];
+    const changed = await withTenant(t.tenantId, async (tx) => {
+      const u = await tx.query(
+        `UPDATE signals SET status = $2, status_note = $3, status_changed_at = now() WHERE id = ANY($1::uuid[]) RETURNING id`,
+        [ids, b.data.status, b.data.note ?? null]);
+      for (const row of u.rows) {
+        await recordAudit(tx, { tenantId: t.tenantId, actor: `api_key:${t.apiKeyId}`, action: 'signal.status', target: row.id,
+          detail: { status: b.data.status, note: b.data.note, bulk: true } });
+      }
+      return u.rowCount ?? 0;
+    });
+    res.json({ changed });
   });
 
   r.patch('/signals/:id', requireScope('signals:write'), async (req, res) => {

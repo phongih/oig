@@ -57,14 +57,17 @@ Giao diện web (React + TypeScript, thư mục `web/`) do Nginx của OIG phụ
 
 ### Tenant (đăng nhập bằng API key)
 
+Giao diện theo bộ nhận diện "hồ sơ phân tích" (thiết kế duyệt trên canvas *OIG Console: giao diện mới cho tenant*): thanh menu xanh Bằng chứng (#0E6A61), chữ Mực #1D3B37 trên nền Giấy, Source Serif 4 cho nội dung phân tích và IBM Plex Sans cho giao diện (tự lưu trữ, đủ tiếng Việt). Vệt bút dạ vàng chỉ dùng cho dữ kiện kiểm chứng được: tiền, tỷ lệ, ngày, hạn chót.
+
 | Trang | Nội dung |
 | --- | --- |
-| Tổng quan | Số signal mới và cần xác minh, phân theo Pack; số nguồn đang theo dõi và lần thu thập gần nhất |
-| Signal | Lọc theo trạng thái, Pack, tuổi bài đăng (và trường, chủ đề khi mở từ trang Thị trường); xác minh kèm ghi chú |
-| Chi tiết signal | Phân tích (tóm tắt, chủ đề, sắc thái, dữ kiện, phần thay đổi của trang) và **chuỗi bằng chứng** của từng lần xuất hiện |
-| Thị trường | Ma trận trường × chủ đề (Pack Giáo dục), 30/90/365 ngày |
+| Bản tin | Một câu tóm tắt tuần (hoặc 30 ngày) sinh từ dữ liệu, ví dụ "Tuần này có 6 signal mới, nhiều nhất về học phí (3 tin), ở AIS và BIS HCMC; 1 tin tiêu cực về SSIS."; hàng **Cần bạn xác minh** (5 tin quan trọng nhất, xác nhận hoặc bác bỏ ngay tại chỗ); **Theo đối tượng**; **Tình trạng theo dõi** (nguồn, lần thu thập gần nhất, ngân sách AI) |
+| Signal | Hộp thư: danh sách bên trái, khung đọc bên phải (tóm tắt, dữ kiện, phần trang thay đổi, chuỗi bằng chứng dạng dòng thời gian). Phím tắt <kbd>J</kbd>/<kbd>K</kbd> chuyển tin, <kbd>V</kbd> xác nhận, <kbd>R</kbd> bác bỏ, <kbd>X</kbd> chọn, <kbd>Enter</kbd> mở trang riêng. Xác nhận xong tin tự rời mục và mở tin kế tiếp. Chọn nhiều tin để xác nhận hoặc bác bỏ hàng loạt. Trên điện thoại, chạm vào tin để mở trang chi tiết |
+| Thị trường | Ma trận đối tượng × chủ đề, 30/90/365 ngày |
 | Nguồn | Nguồn tenant đang theo dõi |
 | Sử dụng AI | Ngân sách và lượng token đã dùng trong tháng |
+
+Số signal chờ xác minh hiện trên menu và cập nhật ngay khi xử lý.
 
 ### Quản trị (đăng nhập bằng admin token, chỉ qua IAP tunnel)
 
@@ -237,8 +240,10 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 | GET | `/v1/stats` | Số liệu tổng quan |
 | GET | `/v1/usage/llm` | Ngân sách và usage AI tháng này |
 | GET | `/v1/packs/education/matrix` | Ma trận trường × chủ đề |
-| GET | `/v1/signals` | Lọc `pack, type, status, since, postedWithinHours, school, topic`; phân trang `limit, cursor` |
+| GET | `/v1/signals` | Lọc `pack, type, status, since, postedWithinHours, school` (trường hoặc đối tượng), `topic`; phân trang `limit, cursor` |
 | GET | `/v1/signals/:id` | Signal + chuỗi provenance |
+| GET | `/v1/briefing?days=7` | Bản tin: câu tóm tắt (các đoạn cần tô vàng được đánh dấu), hàng chờ xác minh, theo đối tượng, tình trạng |
+| POST | `/v1/signals/bulk` | Xác nhận / bác bỏ nhiều signal (`ids`, `status`, `note`), mỗi signal một dòng audit |
 | PATCH | `/v1/signals/:id` | Xác minh: `unverified / verified / rejected / expired` (có audit) |
 
 ### Quản trị: tenant
