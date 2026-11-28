@@ -171,7 +171,7 @@ Hardening thêm trong S2:
 | Dedup gần-trùng (simhash) | ✅ Simhash 64-bit trên word 3-shingle, so khớp **giữa các nguồn** trong cửa sổ 90 ngày. Ngưỡng Hamming ≤ 8 được hiệu chỉnh từ thực nghiệm: bản sửa 1–3 từ có p90 = 5–8, văn bản không liên quan có min = 25. Kết quả lưu ở `documents.near_duplicate_of`. |
 | Language detect | ✅ `franc-min`, kèm heuristic dấu tiếng Việt cho văn bản ngắn. Lưu `language` (ISO 639-1) và `language_confidence`. |
 | Classification qua Pack | ✅ Pack nhận `PackContext` (gồm `llm`); Core ghi signal kèm provenance. |
-| LLM adapter có cache | ✅ Có interface, cache, ngân sách và redaction. ⏳ **Chưa có provider thật** (chờ quyết định ADR §6 Q3). |
+| LLM adapter có cache | ✅ Provider đầu tiên: **Groq** (`openai/gpt-oss-120b`). Có cache theo tenant, ngân sách và redaction. ⏳ Chưa kiểm tra với Groq thật (chạy `oig llm-ping`). |
 
 LLM layer (`src/core/llm/`):
 
@@ -180,7 +180,27 @@ LLM layer (`src/core/llm/`):
 - Cache và sổ usage nằm chung trong bảng `llm_calls`, cách ly bằng RLS theo tenant. Cache của tenant này không phục vụ tenant khác.
 - **Mặc định tắt:** `tenants.llm_monthly_token_budget = 0`. Bật bằng `PUT /v1/admin/tenants/:id/llm-budget {"monthlyTokens": N}`. Xem usage qua `GET /v1/usage/llm`.
 - Document gần trùng không được gọi LLM (ADR §4: chỉ gọi LLM sau dedup).
-- Thêm provider: tạo file trong `src/core/llm/providers/`, thêm một `case` trong `registry.ts`, rồi đặt `OIG_LLM_PROVIDER`.
+### Cấu hình Groq
+
+```bash
+# .env
+OIG_LLM_PROVIDER=groq
+OIG_LLM_API_KEY=gsk_...          # không commit
+# OIG_LLM_MODEL=openai/gpt-oss-120b   (mặc định)
+
+npm run oig -- llm-ping          # kiểm tra kết nối, in ra số token và độ trễ
+```
+
+Adapter có retry cho 429 (tôn trọng header `retry-after`) và 5xx, dùng exponential backoff (tối đa 3 lần). Lỗi 4xx không retry. Khi lỗi, Pack nhận `{status:'error'}`; không có gì được cache hay tính vào ngân sách. API key không bao giờ xuất hiện trong log hay thông báo lỗi.
+
+### Thêm nhà cung cấp khác
+
+| Loại | Cách thêm |
+| --- | --- |
+| API tương thích OpenAI (OpenAI, DeepSeek, Together, OpenRouter, Mistral, vLLM, Ollama…) | Thêm 1 entry vào `PRESETS` trong `src/core/llm/providers/openai-compatible.ts`, hoặc dùng luôn `OIG_LLM_PROVIDER=openai-compatible` + `OIG_LLM_BASE_URL` + `OIG_LLM_MODEL`. |
+| API riêng (Anthropic, Gemini…) | Tạo `src/core/llm/providers/<tên>.ts` implement `LlmProvider { id, model, complete(req) }`, rồi thêm 1 `case` trong `registry.ts`. |
+
+Core, Pack và cache không cần sửa. Cache key có chứa provider và model, nên khi đổi model thì cache cũ không bị dùng nhầm.
 
 ## Chưa có
 

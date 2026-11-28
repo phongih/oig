@@ -23,7 +23,9 @@ export interface LlmProvider {
 
 export type LlmResult =
   | { status: 'ok'; text: string; json?: unknown; cached: boolean; inputTokens: number; outputTokens: number }
-  | { status: 'skipped'; reason: 'llm_disabled' | 'budget_exhausted' | 'near_duplicate' | 'no_provider' };
+  | { status: 'skipped'; reason: 'llm_disabled' | 'budget_exhausted' | 'near_duplicate' | 'no_provider' }
+  /** Provider failed after retries. Nothing is cached or charged; the pack decides how to proceed. */
+  | { status: 'error'; error: string };
 
 /** What a Domain Pack sees. Already bound to one tenant, pack and document. */
 export interface PackLlm {

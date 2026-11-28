@@ -54,7 +54,12 @@ export function createPackLlm(opts: {
       const estimate = approxTokens((clean.system ?? '') + clean.prompt) + (clean.maxOutputTokens ?? 1024);
       if (pre.used + estimate > pre.budget) return { status: 'skipped', reason: 'budget_exhausted' };
 
-      const res = await provider.complete(clean);
+      let res;
+      try {
+        res = await provider.complete(clean);
+      } catch (err) {
+        return { status: 'error', error: (err as Error).message };
+      }
       let json: unknown;
       if (clean.json) {
         try {

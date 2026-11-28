@@ -16,7 +16,7 @@ import {
 const connection = redisConnection();
 const rt = createRuntime(createRedisRateLimiter(connection));
 const queues = getQueues(connection);
-const llm = providerFromEnv(config().OIG_LLM_PROVIDER, config().NODE_ENV);
+const llm = providerFromEnv(config());
 
 /** Make the BullMQ schedulers match the set of enabled, subscribed sources. */
 export async function syncSchedules(): Promise<{ active: number; removed: number }> {

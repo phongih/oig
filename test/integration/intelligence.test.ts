@@ -149,4 +149,13 @@ run('S3 intelligence (integration)', () => {
       await c.end();
     }
   });
+
+  it('returns an error result (nothing cached, nothing charged) when the provider fails', async () => {
+    const failing = { id: 'groq', model: 'm', complete: async () => { throw new Error('groq: HTTP 503'); } };
+    const before = (await admin.query('SELECT count(*)::int AS n FROM llm_calls')).rows[0].n;
+    const r = await createPackLlm({ provider: failing, tenantId: T.sna!.id, packId: 'test', documentId: docs.a1!.id, nearDuplicate: false })
+      .complete({ task: 'test.fail', prompt: 'x' });
+    expect(r).toEqual({ status: 'error', error: 'groq: HTTP 503' });
+    expect((await admin.query('SELECT count(*)::int AS n FROM llm_calls')).rows[0].n).toBe(before);
+  });
 });

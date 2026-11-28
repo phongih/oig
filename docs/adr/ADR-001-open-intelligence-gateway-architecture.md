@@ -172,7 +172,7 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 
 1. **Referral Pack — phạm vi nguồn:** những nguồn nào script v1/v2 đang dùng? Cần kiểm tra ToS từng nguồn trước khi đưa vào allowlist.
 2. **Tên miền/VM:** OIG chạy trên VM GCP riêng hay chung project với EduOS nhưng tách VM?
-3. **LLM provider cho S3** và ngân sách token/tháng.
+3. ~~**LLM provider cho S3**~~ → **Groq** (`openai/gpt-oss-120b`), qua adapter OpenAI-compatible. Ngân sách token/tháng đặt theo tenant (mặc định 0).
 4. **Retention mặc định:** đề xuất 90 ngày cho raw content, vĩnh viễn cho metadata provenance.
 
 ## 7. Lịch sử quyết định
@@ -183,3 +183,4 @@ Không triển khai VM/production trước khi S0 được chấp nhận và S1 
 | 2026-11-28 | **Accepted** bởi Peter. S0 đóng. Các câu hỏi mở ở §6 vẫn còn mở và được giải quyết trong gate tương ứng (S3: LLM provider; S4: nguồn Referral; trước deploy: VM, retention). |
 | 2026-11-28 | S2 đạt acceptance. Bổ sung triển khai cho §2.4 (không đổi quyết định): kiểm tra IP tại thời điểm kết nối (chống DNS-rebinding) và sandbox có timeout cho regex của tenant. |
 | 2026-11-28 | S3 đạt acceptance cho simhash, language và Pack classification. LLM adapter đã có (cache theo tenant, ngân sách tháng mặc định 0, ẩn PII); provider thật còn chờ §6 Q3. Ngưỡng near-duplicate là 8 (hiệu chỉnh từ thực nghiệm, thay cho mức 3 hay dùng ở web-scale). |
+| 2026-11-28 | §6 Q3 đã giải quyết: Groq là provider đầu tiên. Adapter OpenAI-compatible dùng preset; provider có API riêng được thêm bằng một file `LlmProvider`. |
