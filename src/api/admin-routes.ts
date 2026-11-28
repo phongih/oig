@@ -13,6 +13,22 @@ import { getTemplate, providerCredentialStatus, TEMPLATES } from '../core/engine
 import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
 
+/** Sector label: whitespace collapsed, empty means "none". */
+const sectorField = z
+  .string()
+  .transform((v) => v.replace(/\s+/g, ' ').trim())
+  .pipe(z.string().max(60))
+  .transform((v) => (v === '' ? null : v))
+  .nullable();
+
+/** Reuse an existing spelling ("giáo dục" → "Giáo dục") so one sector never splits into two groups. */
+async function canonicalSector(tx: { query: (q: string, p?: unknown[]) => Promise<{ rows: any[] }> }, v: string | null | undefined) {
+  if (v == null) return v ?? null;
+  const { rows } = await tx.query(
+    'SELECT sector FROM sources WHERE lower(sector) = lower($1) GROUP BY sector ORDER BY count(*) DESC LIMIT 1', [v]);
+  return rows[0]?.sector ?? v;
+}
+
 const tenantBody = z.object({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/),
   name: z.string().min(1).max(200),
@@ -24,6 +40,7 @@ const sourceBody = z
     category: z.enum(['web', 'developer', 'community', 'authorized']).default('web'),
     name: z.string().min(1).max(200),
     url: z.url({ protocol: /^https?$/ }),
+    sector: sectorField.optional(),
     fetchIntervalMinutes: z.number().int().min(5).default(60),
     minIntervalMs: z.number().int().min(1000).optional(),
     retentionDays: z.number().int().min(1).default(90),
@@ -61,6 +78,7 @@ const draftSchema = z.object({
 
 const sourcePatch = z.object({
   name: z.string().min(1).max(200).optional(),
+  sector: sectorField.optional(),
   enabled: z.boolean().optional(),
   fetchIntervalMinutes: z.number().int().min(5).optional(),
   minIntervalMs: z.number().int().min(1000).nullable().optional(),
@@ -204,17 +222,29 @@ export function adminRouter(opts: AppOptions): Router {
     res.json({ changed });
   });
 
-  /** Bulk: pause or resume many sources. */
+  /** Bulk: pause/resume and/or set the sector of many sources. */
   r.post('/sources/bulk', async (req, res) => {
-    const b = z.object({ sourceIds: z.array(z.uuid()).min(1).max(500), enabled: z.boolean() }).safeParse(req.body);
+    const b = z
+      .object({ sourceIds: z.array(z.uuid()).min(1).max(500), enabled: z.boolean().optional(), sector: sectorField.optional() })
+      .strict()
+      .refine((v) => v.enabled !== undefined || v.sector !== undefined, { message: 'enabled or sector is required' })
+      .safeParse(req.body);
     if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
-    const n = await withSystem(async (tx) => {
-      const u = await tx.query('UPDATE sources SET enabled = $2 WHERE id = ANY($1::uuid[])', [b.data.sourceIds, b.data.enabled]);
-      await recordAudit(tx, { actor: 'admin', action: b.data.enabled ? 'source.bulk_resume' : 'source.bulk_pause', detail: { count: b.data.sourceIds.length } });
-      return u.rowCount ?? 0;
+    const { sourceIds, enabled } = b.data;
+    const out = await withSystem(async (tx) => {
+      const sector = b.data.sector === undefined ? undefined : await canonicalSector(tx, b.data.sector);
+      const u = await tx.query(
+        `UPDATE sources SET enabled = COALESCE($2, enabled),
+                sector = CASE WHEN $3::boolean THEN $4::text ELSE sector END
+          WHERE id = ANY($1::uuid[])`,
+        [sourceIds, enabled ?? null, sector !== undefined, sector ?? null],
+      );
+      const action = sector !== undefined ? 'source.bulk_sector' : enabled ? 'source.bulk_resume' : 'source.bulk_pause';
+      await recordAudit(tx, { actor: 'admin', action, detail: { count: sourceIds.length, enabled, sector } });
+      return { changed: u.rowCount ?? 0, sector };
     });
-    await sync();
-    res.json({ changed: n });
+    if (enabled !== undefined) await sync();
+    res.json(out);
   });
 
   r.post('/tenants/:tenantId/api-keys', async (req, res) => {
@@ -267,11 +297,11 @@ export function adminRouter(opts: AppOptions): Router {
       const row = await withSystem(async (tx) => {
         const { rows } = await tx.query(
           `INSERT INTO sources (kind, category, name, url, host, fetch_interval_minutes, min_interval_ms,
-              retention_days, terms_notes, terms_reviewed_at, config, respect_robots)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11)
+              retention_days, terms_notes, terms_reviewed_at, config, respect_robots, sector)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $9::text IS NULL THEN NULL ELSE now() END, $10, $11, $12)
            RETURNING *`,
           [s.kind, s.category, s.name, s.url, hostOf(s.url), s.fetchIntervalMinutes, s.minIntervalMs ?? null,
-           s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots],
+           s.retentionDays, s.termsNotes ?? null, s.config, s.respectRobots, await canonicalSector(tx, s.sector)],
         );
         await recordAudit(tx, { actor: 'admin', action: 'source.create', target: rows[0].id, detail: { url: s.url, kind: s.kind } });
         return rows[0];
@@ -354,11 +384,13 @@ export function adminRouter(opts: AppOptions): Router {
            retention_days = COALESCE($7, retention_days),
            terms_notes = CASE WHEN $8::boolean THEN $9::text ELSE terms_notes END,
            terms_reviewed_at = CASE WHEN $8::boolean AND $9::text IS NOT NULL THEN now() ELSE terms_reviewed_at END,
-           config = COALESCE($10, config)
+           config = COALESCE($10, config),
+           sector = CASE WHEN $11::boolean THEN $12::text ELSE sector END
          WHERE id = $1 RETURNING *`,
         [id.data, p.name ?? null, p.enabled ?? null, p.fetchIntervalMinutes ?? null,
          p.minIntervalMs !== undefined, p.minIntervalMs ?? null, p.retentionDays ?? null,
-         p.termsNotes !== undefined, p.termsNotes ?? null, p.config ?? null],
+         p.termsNotes !== undefined, p.termsNotes ?? null, p.config ?? null,
+         p.sector !== undefined, p.sector === undefined ? null : await canonicalSector(tx, p.sector)],
       );
       await recordAudit(tx, { actor: 'admin', action: 'source.update', target: id.data, detail: p });
       return u.rows[0];
@@ -391,8 +423,11 @@ export function adminRouter(opts: AppOptions): Router {
 
   // ── Engine: catalog, templates, discovery, dry run ──
 
-  r.get('/catalog', (_req, res) => {
+  r.get('/catalog', async (_req, res) => {
+    const sectors = await db().query(
+      `SELECT sector AS name, count(*)::int AS sources FROM sources WHERE sector IS NOT NULL GROUP BY sector ORDER BY sector`);
     res.json({
+      sectors: sectors.rows,
       templates: TEMPLATES.map(({ build: _b, ...t }) => t),
       providers: providerCredentialStatus(),
       packs: listPacks().map((p) => ({ id: p.id, version: p.version, description: p.description, configFields: p.configFields ?? [] })),

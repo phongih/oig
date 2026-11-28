@@ -2,13 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api';
 import { ago, hostOf, PACK_LABEL, when } from '../format';
 import { useApi } from '../hooks';
-import { Loading, Notice } from '../ui';
+import { Loading, Notice, SectorOptions } from '../ui';
 import type { Catalog } from './SourceNew';
 import { clean, PackConfigFields } from '../packConfig';
 
 interface Detail {
   source: {
-    id: string; kind: string; category: string; name: string; url: string; enabled: boolean;
+    id: string; kind: string; category: string; sector: string | null; name: string; url: string; enabled: boolean;
     fetch_interval_minutes: number; min_interval_ms: number | null; retention_days: number;
     respect_robots: boolean; terms_notes: string | null; terms_reviewed_at: string | null;
     config: Record<string, unknown>; created_at: string; last_fetched_at: string | null;
@@ -25,7 +25,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
   const { data, error, loading, reload } = useApi<Detail>(session, `/v1/admin/sources/${id}`);
   const { data: catalog } = useApi<Catalog>(session, '/v1/admin/catalog');
   const { data: tenants } = useApi<{ data: TenantRow[] }>(session, '/v1/admin/tenants');
-  const [form, setForm] = useState<{ name: string; interval: number; retention: number; minInterval: string; terms: string; selector: string } | null>(null);
+  const [form, setForm] = useState<{ name: string; sector: string; interval: number; retention: number; minInterval: string; terms: string; selector: string } | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [sub, setSub] = useState<{ tenantId: string; packId: string; config: Record<string, unknown> }>({ tenantId: '', packId: 'referral', config: {} });
   const [editing, setEditing] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
     if (!data) return;
     const s = data.source;
     setForm({
-      name: s.name, interval: s.fetch_interval_minutes, retention: s.retention_days,
+      name: s.name, sector: s.sector ?? '', interval: s.fetch_interval_minutes, retention: s.retention_days,
       minInterval: s.min_interval_ms ? String(s.min_interval_ms / 1000) : '', terms: s.terms_notes ?? '',
       selector: typeof s.config.selector === 'string' ? s.config.selector : '',
     });
@@ -54,7 +54,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
     const body: Record<string, unknown> = {
-      name: form!.name.trim(), fetchIntervalMinutes: Math.max(5, form!.interval), retentionDays: Math.max(1, form!.retention),
+      name: form!.name.trim(), sector: form!.sector, fetchIntervalMinutes: Math.max(5, form!.interval), retentionDays: Math.max(1, form!.retention),
       minIntervalMs: form!.minInterval ? Math.max(1000, Math.round(Number(form!.minInterval) * 1000)) : null,
       termsNotes: form!.terms.trim() || null,
     };
@@ -97,6 +97,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
         <h1 className="detail-title">{s.name}</h1>
         <div className="detail-meta">
           <span className={s.enabled ? 'ok' : 'muted'}>{s.enabled ? 'Đang chạy' : 'Tạm dừng'}</span>
+          <span>{s.sector ?? 'Chưa phân ngành'}</span>
           <span>{s.kind}, {s.category}</span>
           <span className="wrap-any">{hostOf(s.url)}</span>
           <span>{data.document_count} tài liệu</span>
@@ -166,6 +167,8 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
         <h2 id="cfg-h">Cấu hình</h2>
         <form className="form-grid" onSubmit={saveSettings}>
           <label className="field"><span>Tên hiển thị</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="field"><span>Ngành</span><input list="sector-list-detail" maxLength={60} placeholder="Chưa phân ngành" value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} />
+            <SectorOptions id="sector-list-detail" sectors={(catalog?.sectors ?? []).map((x) => x.name)} /></label>
           <label className="field"><span>Thu thập mỗi (phút)</span><input type="number" min={5} value={form.interval} onChange={(e) => setForm({ ...form, interval: Number(e.target.value) })} /></label>
           <label className="field"><span>Khoảng cách tối thiểu giữa 2 request tới host (giây)</span><input type="number" min={1} placeholder="Mặc định 5" value={form.minInterval} onChange={(e) => setForm({ ...form, minInterval: e.target.value })} /></label>
           <label className="field"><span>Giữ nội dung gốc (ngày)</span><input type="number" min={1} value={form.retention} onChange={(e) => setForm({ ...form, retention: Number(e.target.value) })} /><small className="muted">Sau thời hạn này, hash, URL và thời điểm thu thập vẫn được giữ làm bằng chứng.</small></label>

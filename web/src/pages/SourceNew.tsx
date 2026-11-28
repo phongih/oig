@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, type Session } from '../api';
 import { useApi } from '../hooks';
 import { go } from '../router';
-import { Loading, Notice, PageHead } from '../ui';
+import { Loading, Notice, PageHead, SectorOptions } from '../ui';
 import { when } from '../format';
 
 export interface TemplateField { name: string; label: string; placeholder?: string; help?: string; required?: boolean; options?: { value: string; label: string }[] }
@@ -10,9 +10,10 @@ export interface Template { id: string; label: string; description: string; fiel
 export interface Catalog {
   templates: Template[];
   providers: Record<string, { configured: boolean; missing: string[] }>;
+  sectors?: { name: string; sources: number }[];
   packs: { id: string; version: string; description: string; configFields: { name: string; label: string; type: 'lines' | 'text' | 'number'; help?: string }[] }[];
 }
-interface Draft { kind: string; category: string; name: string; url: string; respectRobots: boolean; fetchIntervalMinutes: number; termsNotes?: string; config: Record<string, unknown> }
+interface Draft { kind: string; category: string; sector?: string; name: string; url: string; respectRobots: boolean; fetchIntervalMinutes: number; termsNotes?: string; config: Record<string, unknown> }
 interface Probe {
   ok: boolean; stage: string; message: string; httpStatus?: number; itemCount?: number;
   decision?: { decision: string; rule: string; reason: string };
@@ -159,6 +160,13 @@ export function SourceNew({ session }: { session: Session }) {
             <label className="field">
               <span>Tên hiển thị</span>
               <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Ngành</span>
+              <input list="sector-list-new" maxLength={60} value={draft.sector ?? ''} placeholder="Ví dụ: Giáo dục, Bất động sản, Ngoại ngữ"
+                onChange={(e) => setDraft({ ...draft, sector: e.target.value })} />
+              <SectorOptions id="sector-list-new" sectors={(catalog?.sectors ?? []).map((x) => x.name)} />
+              <small className="muted">Để nhóm nguồn trong trang quản trị. Không ảnh hưởng tới việc thu thập.</small>
             </label>
             <label className="field">
               <span>Thu thập mỗi (phút)</span>

@@ -55,7 +55,7 @@ export function tenantRouter(): Router {
   r.get('/sources', async (req, res) => {
     const { rows } = await withTenant(req.tenant!.tenantId, (tx) =>
       tx.query(
-        `SELECT s.id, s.kind, s.category, s.name, s.url, s.enabled, s.fetch_interval_minutes,
+        `SELECT s.id, s.kind, s.category, s.sector, s.name, s.url, s.enabled, s.fetch_interval_minutes,
                 s.last_fetched_at, ts.pack_id, ts.enabled AS subscription_enabled
            FROM tenant_sources ts JOIN sources s ON s.id = ts.source_id
           ORDER BY s.name`,

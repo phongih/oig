@@ -319,3 +319,25 @@ h2.step::before { content: counter(step) '. '; color: var(--graphite); font-weig
 .pack-settings { border-top: 1px solid var(--rule); padding-top: 0.75rem; margin-bottom: 1.25rem; max-width: 880px; }
 .pack-settings h3 { margin: 0; font-size: 1rem; font-weight: 600; }
 tr.muted td { color: var(--graphite); }
+
+/* ── Sectors (ngành) ─────────────────────────────── */
+.sector-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.9rem; }
+.sector-tabs button {
+  font: inherit; font-size: 0.88rem; padding: 0.3rem 0.7rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--sheet); color: var(--ink);
+}
+.sector-tabs button:hover { border-color: var(--graphite); }
+.sector-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.sector-tabs button:focus-visible { outline: 2px solid var(--evidence); outline-offset: 2px; }
+.sector-tabs .count, .group-row .count { font-variant-numeric: tabular-nums; color: var(--graphite); margin-left: 0.3rem; font-weight: 400; }
+.sector-tabs button.on .count { color: #c3c8cf; }
+.rows tr.group-row th, .rows tr.group-row td {
+  background: transparent; border-bottom: 1px solid var(--ink); padding-top: 1.25rem; padding-bottom: 0.35rem;
+  font-size: 0.95rem; font-weight: 600; color: var(--ink); text-align: left;
+}
+.rows tbody tr.group-row:first-child th, .rows tbody tr.group-row:first-child td { padding-top: 0.6rem; }
+.bulkbar input { font: inherit; font-size: 0.86rem; padding: 0.25rem 0.45rem; border-radius: 4px; border: 0; width: 11rem; }
+@media (max-width: 760px) {
+  .rows tr.group-row { display: flex; align-items: baseline; gap: 0.5rem; border-bottom: 1px solid var(--ink); }
+  .rows tr.group-row th, .rows tr.group-row td { display: block; border: 0; padding: 0.75rem 0 0.25rem; }
+}

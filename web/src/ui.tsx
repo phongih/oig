@@ -41,3 +41,8 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
     </div>
   );
 }
+
+/** Sector names already in use, for autocomplete. */
+export function SectorOptions({ id, sectors }: { id: string; sectors: string[] }) {
+  return <datalist id={id}>{sectors.map((x) => <option key={x} value={x} />)}</datalist>;
+}

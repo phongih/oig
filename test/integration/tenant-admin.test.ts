@@ -105,4 +105,21 @@ run('tenant administration (integration)', () => {
     expect(r.body.changed).toBe(3);
     expect((await A(request(app).get(`/v1/admin/tenants/${tenant.id}`))).body.subscriptions).toEqual([]);
   });
+
+  it('assigns sectors in bulk, reusing the existing spelling and grouping the overview', async () => {
+    const a = await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: sources.slice(0, 2), sector: '  Bất   động sản ' });
+    expect(a.status).toBe(200);
+    expect(a.body).toMatchObject({ changed: 2, sector: 'Bất động sản' });
+    const b = await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: [sources[2]], sector: 'bất động sản' });
+    expect(b.body.sector).toBe('Bất động sản');
+    const list = (await A(request(app).get('/v1/admin/sources'))).body.data.filter((s: any) => sources.includes(s.id));
+    expect(new Set(list.map((s: any) => s.sector))).toEqual(new Set(['Bất động sản']));
+
+    const p = await A(request(app).patch(`/v1/admin/sources/${sources[0]}`)).send({ sector: 'Ngoại ngữ' });
+    expect(p.body.sector).toBe('Ngoại ngữ');
+    const c = await A(request(app).patch(`/v1/admin/sources/${sources[0]}`)).send({ sector: '' });
+    expect(c.body.sector).toBeNull();
+    expect((await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: [sources[0]] })).status).toBe(400);
+    expect((await A(request(app).post('/v1/admin/sources/bulk')).send({ sourceIds: [sources[0]], sector: 'x'.repeat(61) })).status).toBe(400);
+  });
 });

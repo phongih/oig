@@ -1,15 +1,30 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api';
 import { ago, hostOf, when } from '../format';
 import { useApi } from '../hooks';
-import { Loading, Notice, PageHead, Segmented } from '../ui';
+import { Loading, Notice, PageHead, SectorOptions, Segmented } from '../ui';
 
 // ── Sources ─────────────────────────────────────────────────
 
 interface SourceRow {
-  id: string; kind: string; category: string; name: string; url: string; enabled: boolean;
+  id: string; kind: string; category: string; sector: string | null; name: string; url: string; enabled: boolean;
   fetch_interval_minutes: number; last_fetched_at: string | null; last_http_status: number | null;
   documents: string; subscribers: string; last_decision: string | null; last_reason: string | null; last_decision_at: string | null;
+}
+
+const NO_SECTOR = 'Chưa phân ngành';
+const collator = new Intl.Collator('vi', { sensitivity: 'base' });
+
+/** Groups sources by sector: named sectors A→Z (Vietnamese order), unassigned last. */
+function bySector(rows: SourceRow[]) {
+  const m = new Map<string, SourceRow[]>();
+  for (const r of rows) {
+    const k = r.sector ?? '';
+    m.set(k, [...(m.get(k) ?? []), r]);
+  }
+  return [...m.entries()]
+    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : collator.compare(a, b)))
+    .map(([key, items]) => ({ key, label: key || NO_SECTOR, items: items.sort((x, y) => collator.compare(x.name, y.name)) }));
 }
 
 function health(s: SourceRow): { tone: 'ok' | 'warn' | 'bad' | 'idle'; text: string } {
@@ -31,7 +46,25 @@ export function AdminSources({ session }: { session: Session }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState({ tenantId: '', packId: 'education' });
+  const [sectorFilter, setSectorFilter] = useState<string>('*');
+  const [sectorInput, setSectorInput] = useState('');
   const pick = (id: string) => { const n = new Set(picked); n.has(id) ? n.delete(id) : n.add(id); setPicked(n); };
+  const pickMany = (ids: string[], on: boolean) => { const n = new Set(picked); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); setPicked(n); };
+
+  const all = data?.data ?? [];
+  const groups = useMemo(() => bySector(all), [all]);
+  const sectors = groups.filter((g) => g.key).map((g) => g.key);
+  const shown = sectorFilter === '*' ? groups : groups.filter((g) => g.key === sectorFilter);
+  const visibleIds = shown.flatMap((g) => g.items.map((s) => s.id));
+
+  async function bulkSector(clear = false) {
+    const sector = clear ? null : sectorInput;
+    try {
+      const r = await api<{ changed: number; sector: string | null }>(session, '/v1/admin/sources/bulk', { method: 'POST', body: { sourceIds: [...picked], sector } });
+      setMsg(r.sector ? `Đã xếp ${r.changed} nguồn vào ngành “${r.sector}”.` : `Đã bỏ ngành của ${r.changed} nguồn.`);
+      setPicked(new Set()); setSectorInput(''); reload();
+    } catch (e) { setMsg((e as Error).message); }
+  }
 
   async function bulkAssign() {
     try {
@@ -69,6 +102,19 @@ export function AdminSources({ session }: { session: Session }) {
       </PageHead>
       {msg && <Notice>{msg}</Notice>}
       {data?.data.length === 0 && <Notice>Chưa có nguồn nào. Bấm Thêm nguồn để bắt đầu.</Notice>}
+      <SectorOptions id="sector-list" sectors={sectors} />
+      {groups.length > 1 && (
+        <nav className="sector-tabs" aria-label="Lọc theo ngành">
+          <button className={sectorFilter === '*' ? 'on' : ''} aria-pressed={sectorFilter === '*'} onClick={() => setSectorFilter('*')}>
+            Tất cả <span className="count">{all.length}</span>
+          </button>
+          {groups.map((g) => (
+            <button key={g.key || '-'} className={sectorFilter === g.key ? 'on' : ''} aria-pressed={sectorFilter === g.key} onClick={() => setSectorFilter(g.key)}>
+              {g.label} <span className="count">{g.items.length}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {picked.size > 0 && (
         <div className="bulkbar" role="region" aria-label="Thao tác hàng loạt">
           <span>Đã chọn {picked.size}</span>
@@ -81,6 +127,11 @@ export function AdminSources({ session }: { session: Session }) {
           </select>
           <button className="btn btn-small btn-primary" disabled={!target.tenantId} onClick={bulkAssign}>Gắn</button>
           <span className="bulkbar-sep" aria-hidden="true" />
+          <input aria-label="Ngành" list="sector-list" placeholder="Xếp vào ngành…" value={sectorInput} maxLength={60}
+            onChange={(e) => setSectorInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && sectorInput.trim()) bulkSector(); }} />
+          <button className="btn btn-small btn-primary" disabled={!sectorInput.trim()} onClick={() => bulkSector()}>Xếp ngành</button>
+          <button className="btn btn-small btn-quiet" onClick={() => bulkSector(true)}>Bỏ ngành</button>
+          <span className="bulkbar-sep" aria-hidden="true" />
           <button className="btn btn-small" onClick={() => bulkEnable(false)}>Tạm dừng</button>
           <button className="btn btn-small" onClick={() => bulkEnable(true)}>Bật lại</button>
           <button className="btn btn-small btn-quiet" onClick={() => setPicked(new Set())}>Bỏ chọn</button>
@@ -88,25 +139,37 @@ export function AdminSources({ session }: { session: Session }) {
       )}
       <table className="rows">
         <thead><tr>
-          <th className="check"><input type="checkbox" aria-label="Chọn tất cả" checked={!!data && data.data.length > 0 && picked.size === data.data.length}
-            onChange={(e) => setPicked(e.target.checked ? new Set(data?.data.map((s) => s.id)) : new Set())} /></th>
+          <th className="check"><input type="checkbox" aria-label="Chọn tất cả nguồn đang hiện" checked={visibleIds.length > 0 && visibleIds.every((i) => picked.has(i))}
+            onChange={(e) => pickMany(visibleIds, e.target.checked)} /></th>
           <th>Nguồn</th><th>Tình trạng</th><th className="num">Tài liệu</th><th className="num">Tenant</th><th>Gần nhất</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
         <tbody>
-          {data?.data.map((s) => {
-            const h = health(s);
+          {shown.map((g) => {
+            const ids = g.items.map((s) => s.id);
+            const allOn = ids.every((i) => picked.has(i));
             return (
-              <tr key={s.id} className={picked.has(s.id) ? 'picked' : ''}>
-                <td className="check"><input type="checkbox" aria-label={`Chọn ${s.name}`} checked={picked.has(s.id)} onChange={() => pick(s.id)} /></td>
-                <td><a className="row-title" href={`#/admin/sources/${s.id}`}>{s.name}</a><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
-                <td data-label="Tình trạng"><span className={`health health-${h.tone}`}>{h.text}</span>{s.last_reason && h.tone !== 'ok' && <span className="row-sub">{s.last_reason}</span>}</td>
-                <td data-label="Tài liệu" className="num">{Number(s.documents)}</td>
-                <td data-label="Tenant" className="num">{Number(s.subscribers)}</td>
-                <td data-label="Gần nhất" className="nowrap" title={s.last_decision_at ?? ''}>{ago(s.last_decision_at)}</td>
-                <td className="row-actions">
-                  <button className="btn btn-small" onClick={() => collect(s)} disabled={!s.enabled}>Thu thập ngay</button>
-                  <button className="btn btn-small btn-quiet" onClick={() => toggle(s)}>{s.enabled ? 'Tạm dừng' : 'Bật lại'}</button>
-                </td>
-              </tr>
+              <Fragment key={g.key || '-'}>
+                <tr className="group-row">
+                  <td className="check"><input type="checkbox" aria-label={`Chọn cả ngành ${g.label}`} checked={allOn} onChange={() => pickMany(ids, !allOn)} /></td>
+                  <th colSpan={6} scope="rowgroup">{g.label}<span className="count">{g.items.length} nguồn</span></th>
+                </tr>
+                {g.items.map((s) => {
+                const h = health(s);
+                return (
+                  <tr key={s.id} className={picked.has(s.id) ? 'picked' : ''}>
+                    <td className="check"><input type="checkbox" aria-label={`Chọn ${s.name}`} checked={picked.has(s.id)} onChange={() => pick(s.id)} /></td>
+                    <td><a className="row-title" href={`#/admin/sources/${s.id}`}>{s.name}</a><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
+                    <td data-label="Tình trạng"><span className={`health health-${h.tone}`}>{h.text}</span>{s.last_reason && h.tone !== 'ok' && <span className="row-sub">{s.last_reason}</span>}</td>
+                    <td data-label="Tài liệu" className="num">{Number(s.documents)}</td>
+                    <td data-label="Tenant" className="num">{Number(s.subscribers)}</td>
+                    <td data-label="Gần nhất" className="nowrap" title={s.last_decision_at ?? ''}>{ago(s.last_decision_at)}</td>
+                    <td className="row-actions">
+                      <button className="btn btn-small" onClick={() => collect(s)} disabled={!s.enabled}>Thu thập ngay</button>
+                      <button className="btn btn-small btn-quiet" onClick={() => toggle(s)}>{s.enabled ? 'Tạm dừng' : 'Bật lại'}</button>
+                    </td>
+                  </tr>
+                );
+              })}
+              </Fragment>
             );
           })}
         </tbody>
