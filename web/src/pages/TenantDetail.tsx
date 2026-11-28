@@ -12,6 +12,7 @@ interface Detail {
   subscriptions: { source_id: string; pack_id: string; pack_config: Record<string, unknown>; enabled: boolean; source_name: string; source_url: string; kind: string; source_enabled: boolean; last_fetched_at: string | null }[];
   packs: { pack_id: string; config: Record<string, unknown>; updated_at: string }[];
   signalsByPack: { pack_id: string; n: number }[];
+  readiness?: { id: string; status: 'ok' | 'warn' | 'todo'; title: string; detail: string }[];
 }
 interface SourceRow { id: string; name: string; url: string; kind: string; enabled: boolean }
 
@@ -133,6 +134,7 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
       {suspended && <Notice kind="error">Tenant đang ngừng hoạt động: API key không dùng được và OIG không thu thập cho tenant này. Dữ liệu vẫn được giữ.</Notice>}
       {msg && <Notice kind={msg.ok ? 'info' : 'error'}>{msg.text}</Notice>}
       {newKey && <OneTimeKey value={newKey} onDone={() => setNewKey(null)} />}
+      {data.readiness && data.readiness.length > 0 && <Readiness checks={data.readiness} />}
 
       <div className="actions">
         {suspended
@@ -235,5 +237,30 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
         </table>
       </section>
     </>
+  );
+}
+
+const MARK = { ok: 'Xong', warn: 'Cần xem', todo: 'Chưa có' } as const;
+
+/** What still stands between this tenant and useful signals. */
+function Readiness({ checks }: { checks: NonNullable<Detail['readiness']> }) {
+  const done = checks.filter((c) => c.status === 'ok').length;
+  const open = checks.some((c) => c.status !== 'ok');
+  return (
+    <details className="readiness" open={open}>
+      <summary>
+        <span className="readiness-title">Mức sẵn sàng</span>
+        <span className="progress"><span className="progress-track" aria-hidden="true"><span style={{ width: `${(done / checks.length) * 100}%` }} /></span>
+          <span className="progress-text">{done}/{checks.length}</span></span>
+      </summary>
+      <ul>
+        {checks.map((c) => (
+          <li key={c.id} className={`ready-${c.status}`}>
+            <span className={`ready-mark ready-mark-${c.status}`} aria-label={MARK[c.status]} title={MARK[c.status]} />
+            <span><strong>{c.title}</strong><span className="row-sub">{c.detail}</span></span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

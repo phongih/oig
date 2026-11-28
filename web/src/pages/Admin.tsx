@@ -190,7 +190,7 @@ export function AdminSources({ session }: { session: Session }) {
 
 interface TenantRow { id: string; slug: string; name: string; status: string; created_at: string; llm_monthly_token_budget: number; active_keys: string; subscriptions: string; signals: string }
 
-function OneTimeKey({ value, onDone }: { value: string; onDone: () => void }) {
+export function OneTimeKey({ value, onDone }: { value: string; onDone: () => void }) {
   return (
     <div className="onetime" role="alert">
       <p><strong>API key mới.</strong> Key chỉ hiện một lần. Chép vào trình quản lý mật khẩu ngay.</p>
@@ -206,17 +206,7 @@ function OneTimeKey({ value, onDone }: { value: string; onDone: () => void }) {
 export function AdminTenants({ session }: { session: Session }) {
   const { data, error, loading, reload } = useApi<{ data: TenantRow[] }>(session, '/v1/admin/tenants');
   const [newKey, setNewKey] = useState<string | null>(null);
-  const [slug, setSlug] = useState('');
-  const [name, setName] = useState('');
-  const [err, setErr] = useState<string | null>(null);
 
-  async function create(e: FormEvent) {
-    e.preventDefault(); setErr(null);
-    try {
-      const r = await api<{ apiKey: string }>(session, '/v1/admin/tenants', { method: 'POST', body: { slug, name } });
-      setNewKey(r.apiKey); setSlug(''); setName(''); reload();
-    } catch (e2) { setErr((e2 as Error).message); }
-  }
   async function issue(t: TenantRow) {
     const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${t.id}/api-keys`, { method: 'POST', body: { label: 'console', scopes: ['signals:read', 'signals:write'] } });
     setNewKey(r.apiKey); reload();
@@ -245,7 +235,7 @@ export function AdminTenants({ session }: { session: Session }) {
   if (error) return <Notice kind="error">{error}</Notice>;
   return (
     <>
-      <PageHead title="Tenant" />
+      <PageHead title="Tenant"><a className="btn btn-primary" href="#/admin/tenants/new">Mở tenant mới</a></PageHead>
       {newKey && <OneTimeKey value={newKey} onDone={() => setNewKey(null)} />}
       <table className="rows">
         <thead><tr><th>Tenant</th><th className="num">Key</th><th className="num">Nguồn</th><th className="num">Signal</th><th>Ngân sách AI</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
@@ -266,13 +256,6 @@ export function AdminTenants({ session }: { session: Session }) {
           ))}
         </tbody>
       </table>
-      <form className="inline-form" onSubmit={create}>
-        <h2>Tạo tenant</h2>
-        <label className="field"><span>Mã (slug)</span><input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} pattern="[a-z0-9][a-z0-9-]{1,62}" required placeholder="vd: sna" /></label>
-        <label className="field"><span>Tên hiển thị</span><input value={name} onChange={(e) => setName(e.target.value)} required placeholder="vd: SNA Saigon South" /></label>
-        <button className="btn btn-primary">Tạo tenant</button>
-        {err && <p className="form-error" role="alert">{err}</p>}
-      </form>
     </>
   );
 }

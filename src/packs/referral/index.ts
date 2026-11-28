@@ -75,6 +75,7 @@ export const referralPack: DomainPack = {
   id: 'referral',
   version: '1.0.0',
   name: 'Referral',
+  usesLlm: false,
   expireUnverifiedAfterHours: 48,
   configFields: [{
     name: 'patterns', label: 'Pattern nhận diện link (mỗi dòng một biểu thức)', type: 'lines',

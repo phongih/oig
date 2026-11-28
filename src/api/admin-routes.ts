@@ -14,6 +14,7 @@ import { discoverFeeds, probeSource } from '../core/engine/probe.js';
 import type { AppOptions } from './app.js';
 import { evalRouter } from './eval-routes.js';
 import { packRouter } from './pack-routes.js';
+import { onboardingRouter, tenantReadiness } from './onboarding.js';
 import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
 import { canonicalSector, commitSourceImport, insertSource, planSourceImport, publicRow, sectorField, sourceBody } from './source-schema.js';
 
@@ -107,7 +108,7 @@ export function adminRouter(opts: AppOptions): Router {
       return { tenant: t.rows[0], keys: keys.rows, subscriptions: subs.rows, packs: packs.rows, signalsByPack: counts.rows };
     });
     if (!out) return res.status(404).json({ error: 'not found' });
-    res.json(out);
+    res.json({ ...out, readiness: await tenantReadiness(tid.data) });
   });
 
   r.patch('/tenants/:tenantId', async (req, res) => {
@@ -518,6 +519,7 @@ export function adminRouter(opts: AppOptions): Router {
 
   r.use('/eval', evalRouter(opts));
   r.use('/packs', packRouter(opts));
+  r.use('/onboarding', onboardingRouter(opts));
 
   return r;
 }

@@ -168,6 +168,8 @@ export function createDeclarativePack(m: PackManifest): DomainPack {
     name: m.name,
     description: m.description || m.name,
     declarative: true,
+    sector: m.sector,
+    usesLlm: m.llm.enabled,
     expireUnverifiedAfterHours: m.expireUnverifiedAfterHours,
     configFields: [{
       name: 'entities', type: 'lines',

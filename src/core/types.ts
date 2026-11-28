@@ -139,6 +139,10 @@ export interface DomainPack {
   description: string;
   /** Built from an imported oig.pack/v1 manifest rather than code. */
   declarative?: boolean;
+  /** Sector whose sources suit this pack (matched against sources.sector when onboarding a tenant). */
+  sector?: string;
+  /** Whether classify() may call the LLM (so the tenant needs an AI budget to get the full analysis). */
+  usesLlm?: boolean;
   /** Describes pack_config for the console form. 'lines' = one value per line (string[]). */
   configFields?: { name: string; label: string; type: 'lines' | 'text' | 'number'; help?: string }[];
   /** Validate tenant-supplied pack_config; throw on invalid. */

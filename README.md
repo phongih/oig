@@ -80,7 +80,9 @@ Quản trị chỉ thấy số đếm của tenant, không thấy nội dung sig
 - **Trang chi tiết nguồn:** sửa tên, ngành, chu kỳ, khoảng cách giữa các request, thời hạn giữ nội dung gốc, ghi chú điều khoản, selector; gắn hoặc gỡ tenant; xem lịch sử thu thập, quyết định policy, tài liệu mới nhất. URL, loại và nhóm nguồn không sửa được (để chuỗi bằng chứng không bị lẫn).
 
 **Tenant**
-- Tạo tenant, cấp và thu hồi API key (key chỉ hiện một lần; có thời điểm dùng gần nhất), đặt ngân sách AI.
+- **Mở tenant mới (wizard 6 bước):** thông tin → chọn Pack (chỉ Pack đang bật) → đối tượng theo dõi (có thể chép từ tenant khác) → nguồn (tự gợi ý nguồn cùng ngành đang hoạt động, dán thêm CSV) → ngân sách AI (ước tính từ lượng tin thực tế của các nguồn đã chọn) → xác nhận kèm cảnh báo. Mọi thứ được tạo trong **một transaction**: lỗi ở đâu cũng không để lại tenant hay nguồn dở dang. Key hiện một lần kèm lệnh kết nối mẫu.
+- **Mức sẵn sàng** trên trang tenant: đang hoạt động, hệ thống của tenant đã dùng key, đã gắn nguồn, nguồn chạy bình thường, đã khai báo đối tượng, ngân sách AI (còn hay đã hết), Pack đã có điểm đánh giá, đã có signal.
+- Cấp và thu hồi API key (key chỉ hiện một lần; có thời điểm dùng gần nhất), đặt ngân sách AI.
 - **Cấu hình Pack chung:** ví dụ danh sách trường theo dõi của SNA khai báo một lần, áp dụng cho mọi nguồn gắn với Pack đó. Cấu hình riêng của một nguồn ghi đè; "Bỏ cấu hình riêng" đưa nguồn về dùng cấu hình chung.
 - **Ngừng hoạt động:** mọi key mất tác dụng ngay, OIG ngừng thu thập và phân tích cho tenant, dữ liệu được giữ. Kích hoạt lại được bất cứ lúc nào. Không xoá tenant qua console hay API.
 
@@ -244,7 +246,10 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 | Method | Path | Mô tả |
 | --- | --- | --- |
 | GET, POST | `/v1/admin/tenants` | Danh sách (chỉ số đếm); tạo tenant + key đầu tiên |
-| GET, PATCH | `/v1/admin/tenants/:id` | Chi tiết; đổi tên, `status: active / suspended` |
+| GET | `/v1/admin/onboarding/suggest?packs=` | Gợi ý cho wizard: nguồn cùng ngành kèm tình trạng và lượng tin/ngày, tenant để chép cấu hình |
+| POST | `/v1/admin/onboarding/estimate` | Ước tính ngân sách AI cho một tập nguồn |
+| POST | `/v1/admin/onboarding` | Mở tenant trọn gói trong một transaction: tenant, key, cấu hình Pack, nguồn mới (CSV), gắn nguồn, ngân sách |
+| GET, PATCH | `/v1/admin/tenants/:id` | Chi tiết kèm `readiness`; đổi tên, `status: active / suspended` |
 | POST | `/v1/admin/tenants/:id/api-keys` | Cấp thêm key |
 | POST | `/v1/admin/tenants/:id/api-keys/:prefix/revoke` | Thu hồi key |
 | PUT | `/v1/admin/tenants/:id/llm-budget` | Ngân sách token AI mỗi tháng (0 = tắt) |

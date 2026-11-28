@@ -9,6 +9,7 @@ import { SourceDetail } from './pages/SourceDetail';
 import { SourceNew } from './pages/SourceNew';
 import { SourceImport } from './pages/SourceImport';
 import { TenantDetail } from './pages/TenantDetail';
+import { TenantWizard } from './pages/TenantWizard';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
 import { Market } from './pages/Market';
@@ -59,6 +60,7 @@ export function App() {
     if (path === '/admin/sources/new') page = <SourceNew session={session} />;
     else if (path === '/admin/sources/import') page = <SourceImport session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
+    else if (path === '/admin/tenants/new') page = <TenantWizard session={session} />;
     else if (match('/admin/tenants/:id', route)) { const t = match('/admin/tenants/:id', route)!; page = <TenantDetail key={t.id} session={session} id={t.id!} />; }
     else if (path === '/admin/packs/import') page = <PackImport session={session} />;
     else if (match('/admin/packs/:id', route)) { const pk = match('/admin/packs/:id', route)!; page = <PackDetail key={pk.id} session={session} id={pk.id!} route={route} />; }
