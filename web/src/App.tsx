@@ -3,6 +3,7 @@ import { loadSession, saveSession, type Session } from './api';
 import { AdminAudit, AdminSources, AdminTenants } from './pages/Admin';
 import { SourceDetail } from './pages/SourceDetail';
 import { SourceNew } from './pages/SourceNew';
+import { TenantDetail } from './pages/TenantDetail';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
 import { Market } from './pages/Market';
@@ -41,6 +42,7 @@ export function App() {
     const src = match('/admin/sources/:id', route);
     if (path === '/admin/sources/new') page = <SourceNew session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;
+    else if (match('/admin/tenants/:id', route)) { const t = match('/admin/tenants/:id', route)!; page = <TenantDetail key={t.id} session={session} id={t.id!} />; }
     else if (path === '/admin/tenants') page = <AdminTenants session={session} />;
     else if (path === '/admin/audit') page = <AdminAudit session={session} />;
     else page = <AdminSources session={session} />;

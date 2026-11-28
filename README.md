@@ -32,6 +32,13 @@ Admin thêm nguồn ngay trên console, theo mẫu:
 - **Credential vẫn chỉ nằm trong `.env`.** Console chỉ cho biết provider nào đã đủ biến môi trường, không bao giờ hiển thị giá trị.
 - Thêm mẫu mới = thêm một mục trong `src/core/engine/templates.ts`. Console tự hiển thị, không cần sửa giao diện.
 
+### Quản trị tenant
+
+- **Trang chi tiết tenant** (Tenant → bấm tên): trạng thái, cấu hình Domain Pack chung, nguồn đang gắn, gắn thêm nhiều nguồn, và API key (kèm thời điểm dùng gần nhất).
+- **Cấu hình Pack theo tenant:** ví dụ danh sách trường theo dõi của SNA được khai báo một lần và áp dụng cho mọi nguồn của SNA gắn với Pack đó. Cấu hình riêng của một nguồn (nếu có) ghi đè các khoá tương ứng. Thao tác "Bỏ cấu hình riêng" chuyển các nguồn về dùng cấu hình chung.
+- **Thao tác hàng loạt:** ở trang Nguồn, chọn nhiều nguồn để gắn cho một tenant và Pack, hoặc tạm dừng / bật lại. Ở trang tenant, chọn nhiều nguồn để gỡ hoặc bỏ cấu hình riêng. Mỗi thao tác chạy trong một transaction và được ghi audit.
+- **Ngừng hoạt động tenant:** mọi API key mất tác dụng ngay, OIG ngừng thu thập và phân tích cho tenant, dữ liệu được giữ nguyên, có thể kích hoạt lại bất cứ lúc nào. Không có chức năng xoá tenant trên console.
+
 Key chỉ được giữ trong `sessionStorage` của tab. Font được tự host; console không gửi request nào ra bên thứ ba và chạy dưới CSP `default-src 'self'`.
 
 **Truy cập từ máy của bạn** (OIG chỉ nghe ở localhost của VM):
@@ -150,6 +157,11 @@ curl -XPATCH $H/v1/signals/<id> -H "authorization: Bearer <apiKey>" \
 | POST | `/v1/admin/tenants/:id/api-keys/:prefix/revoke` | admin | Thu hồi key (prefix = 8 ký tự sau `oig_`) |
 | PUT | `/v1/admin/tenants/:id/llm-budget` | admin | Đặt ngân sách token LLM/tháng (0 = tắt) |
 | GET | `/v1/admin/tenants` | admin | Danh sách tenant (chỉ gồm số đếm) |
+| GET | `/v1/admin/tenants/:id` | admin | Chi tiết tenant: key, nguồn đang gắn, cấu hình Pack |
+| PATCH | `/v1/admin/tenants/:id` | admin | Đổi tên; `status: suspended` (ngừng hoạt động) hoặc `active` |
+| PUT | `/v1/admin/tenants/:id/packs/:packId` | admin | Cấu hình Pack chung của tenant |
+| POST | `/v1/admin/tenants/:id/subscriptions/bulk` | admin | `add` / `remove` / `clear_override` cho nhiều nguồn |
+| POST | `/v1/admin/sources/bulk` | admin | Tạm dừng hoặc bật lại nhiều nguồn |
 | GET | `/v1/admin/sources` | admin | Nguồn kèm tình trạng, quyết định gần nhất |
 | GET | `/v1/admin/sources/:id` | admin | Chi tiết nguồn: tenant, lịch sử thu thập, quyết định, tài liệu |
 | PATCH | `/v1/admin/sources/:id` | admin | Sửa tên, chu kỳ, retention, ghi chú điều khoản, config; bật/tạm dừng |

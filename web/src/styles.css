@@ -298,3 +298,24 @@ h2.step::before { content: counter(step) '. '; color: var(--graphite); font-weig
 .changes li { padding: 0.25rem 0.6rem; border-radius: 4px; overflow-wrap: anywhere; font-size: 0.9rem; }
 .changes li.del { background: #f6e3e1; color: #6e1a14; text-decoration: line-through; }
 .changes li.ins { background: #e2efe6; color: #1d4d31; }
+
+/* ── Bulk selection ──────────────────────────────── */
+.rows th.check, .rows td.check { width: 2rem; padding-right: 0.25rem; }
+.rows input[type='checkbox'], .picklist input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--ink); }
+.rows tr.picked td { background: var(--evidence-soft); }
+.bulkbar {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 0.75rem; margin: 0 0 0.75rem; background: var(--ink); color: var(--paper); border-radius: var(--radius);
+}
+.bulkbar select { font: inherit; font-size: 0.86rem; padding: 0.25rem 0.4rem; border-radius: 4px; border: 0; }
+.bulkbar .btn { background: var(--sheet); }
+.bulkbar .btn-primary { background: var(--evidence); border-color: var(--evidence); color: #fff; }
+.bulkbar .btn-quiet { background: transparent; color: #c3c8cf; }
+.bulkbar-sep { width: 1px; align-self: stretch; background: #4a5568; margin: 0 0.25rem; }
+.picklist { list-style: none; padding: 0; margin: 0.75rem 0 0; max-width: 880px; max-height: 360px; overflow-y: auto; border-top: 1px solid var(--rule); }
+.picklist li { border-bottom: 1px solid var(--rule); }
+.picklist label { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.5rem 0.25rem; cursor: pointer; }
+.picklist label:hover { background: var(--sheet); }
+.pack-settings { border-top: 1px solid var(--rule); padding-top: 0.75rem; margin-bottom: 1.25rem; max-width: 880px; }
+.pack-settings h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+tr.muted td { color: var(--graphite); }

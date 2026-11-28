@@ -79,7 +79,7 @@ export const referralPack: DomainPack = {
     name: 'patterns', label: 'Pattern nhận diện link (mỗi dòng một biểu thức)', type: 'lines',
     help: 'Để trống để dùng pattern mặc định cho claude.ai/referral. Tối đa 20 pattern, mỗi pattern chạy tối đa 250 ms.',
   }],
-  description: 'Discovers referral links, tracking first appearance, sources and verification status.',
+  description: 'Tìm link referral được đăng công khai, theo dõi thời điểm xuất hiện, nguồn và trạng thái xác minh.',
 
   validateConfig(config) {
     return configSchema.parse(config ?? {});

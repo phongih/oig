@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { db } from '../lib/db.js';
+import { db, withTenant } from '../lib/db.js';
+import { logger } from '../lib/logger.js';
 import { sha256Hex } from '../lib/hash.js';
 
 export interface TenantAuth {
@@ -28,6 +29,14 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
   const row = rows[0];
   if (!row) return res.status(401).json({ error: 'invalid API key' });
   req.tenant = { tenantId: row.tenant_id, apiKeyId: row.api_key_id, scopes: row.scopes };
+  // Record usage at most every 5 minutes per key; never blocks the request.
+  void withTenant(row.tenant_id, (tx) =>
+    tx.query(
+      `UPDATE api_keys SET last_used_at = now()
+        WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '5 minutes')`,
+      [row.api_key_id],
+    ),
+  ).catch((err) => logger.warn({ err }, 'could not record API key usage'));
   next();
 }
 

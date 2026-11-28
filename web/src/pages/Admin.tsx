@@ -26,7 +26,26 @@ function health(s: SourceRow): { tone: 'ok' | 'warn' | 'bad' | 'idle'; text: str
 
 export function AdminSources({ session }: { session: Session }) {
   const { data, error, loading, reload } = useApi<{ data: SourceRow[] }>(session, '/v1/admin/sources');
+  const { data: tenants } = useApi<{ data: TenantRow[] }>(session, '/v1/admin/tenants');
+  const { data: catalog } = useApi<{ packs: { id: string }[] }>(session, '/v1/admin/catalog');
   const [msg, setMsg] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [target, setTarget] = useState({ tenantId: '', packId: 'education' });
+  const pick = (id: string) => { const n = new Set(picked); n.has(id) ? n.delete(id) : n.add(id); setPicked(n); };
+
+  async function bulkAssign() {
+    try {
+      const r = await api<{ changed: number }>(session, `/v1/admin/tenants/${target.tenantId}/subscriptions/bulk`, { method: 'POST', body: { action: 'add', sourceIds: [...picked], packId: target.packId } });
+      const tn = tenants?.data.find((t) => t.id === target.tenantId)?.name;
+      setMsg(`Đã gắn ${r.changed} nguồn cho ${tn} (${PACK_NAME[target.packId] ?? target.packId}). Cấu hình Pack lấy từ trang của tenant.`);
+      setPicked(new Set()); reload();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  async function bulkEnable(enabled: boolean) {
+    const r = await api<{ changed: number }>(session, '/v1/admin/sources/bulk', { method: 'POST', body: { sourceIds: [...picked], enabled } });
+    setMsg(enabled ? `Đã bật lại ${r.changed} nguồn.` : `Đã tạm dừng ${r.changed} nguồn.`);
+    setPicked(new Set()); reload();
+  }
 
   async function collect(s: SourceRow) {
     setMsg(null);
@@ -50,13 +69,34 @@ export function AdminSources({ session }: { session: Session }) {
       </PageHead>
       {msg && <Notice>{msg}</Notice>}
       {data?.data.length === 0 && <Notice>Chưa có nguồn nào. Bấm Thêm nguồn để bắt đầu.</Notice>}
+      {picked.size > 0 && (
+        <div className="bulkbar" role="region" aria-label="Thao tác hàng loạt">
+          <span>Đã chọn {picked.size}</span>
+          <select aria-label="Tenant" value={target.tenantId} onChange={(e) => setTarget({ ...target, tenantId: e.target.value })}>
+            <option value="">Gắn cho tenant…</option>
+            {tenants?.data.filter((t) => t.status !== 'suspended').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+          <select aria-label="Domain Pack" value={target.packId} onChange={(e) => setTarget({ ...target, packId: e.target.value })}>
+            {catalog?.packs.map((p) => <option key={p.id} value={p.id}>{PACK_NAME[p.id] ?? p.id}</option>)}
+          </select>
+          <button className="btn btn-small btn-primary" disabled={!target.tenantId} onClick={bulkAssign}>Gắn</button>
+          <span className="bulkbar-sep" aria-hidden="true" />
+          <button className="btn btn-small" onClick={() => bulkEnable(false)}>Tạm dừng</button>
+          <button className="btn btn-small" onClick={() => bulkEnable(true)}>Bật lại</button>
+          <button className="btn btn-small btn-quiet" onClick={() => setPicked(new Set())}>Bỏ chọn</button>
+        </div>
+      )}
       <table className="rows">
-        <thead><tr><th>Nguồn</th><th>Tình trạng</th><th className="num">Tài liệu</th><th className="num">Tenant</th><th>Gần nhất</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+        <thead><tr>
+          <th className="check"><input type="checkbox" aria-label="Chọn tất cả" checked={!!data && data.data.length > 0 && picked.size === data.data.length}
+            onChange={(e) => setPicked(e.target.checked ? new Set(data?.data.map((s) => s.id)) : new Set())} /></th>
+          <th>Nguồn</th><th>Tình trạng</th><th className="num">Tài liệu</th><th className="num">Tenant</th><th>Gần nhất</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
         <tbody>
           {data?.data.map((s) => {
             const h = health(s);
             return (
-              <tr key={s.id}>
+              <tr key={s.id} className={picked.has(s.id) ? 'picked' : ''}>
+                <td className="check"><input type="checkbox" aria-label={`Chọn ${s.name}`} checked={picked.has(s.id)} onChange={() => pick(s.id)} /></td>
                 <td><a className="row-title" href={`#/admin/sources/${s.id}`}>{s.name}</a><span className="row-sub">{s.kind}, {s.category}, {hostOf(s.url)}, mỗi {s.fetch_interval_minutes} phút</span></td>
                 <td data-label="Tình trạng"><span className={`health health-${h.tone}`}>{h.text}</span>{s.last_reason && h.tone !== 'ok' && <span className="row-sub">{s.last_reason}</span>}</td>
                 <td data-label="Tài liệu" className="num">{Number(s.documents)}</td>
@@ -76,6 +116,8 @@ export function AdminSources({ session }: { session: Session }) {
 }
 
 // ── Tenants ─────────────────────────────────────────────────
+
+const PACK_NAME: Record<string, string> = { referral: 'Referral', education: 'Thị trường giáo dục', 'learning-market': 'Thị trường học tập' };
 
 interface TenantRow { id: string; slug: string; name: string; status: string; created_at: string; llm_monthly_token_budget: number; active_keys: string; subscriptions: string; signals: string }
 
@@ -141,7 +183,7 @@ export function AdminTenants({ session }: { session: Session }) {
         <tbody>
           {data?.data.map((t) => (
             <tr key={t.id}>
-              <td><span className="row-title">{t.name}</span><span className="row-sub">{t.slug}, {t.id}</span></td>
+              <td><a className="row-title" href={`#/admin/tenants/${t.id}`}>{t.name}</a><span className="row-sub">{t.slug}{t.status === 'suspended' ? ', ' : ''}{t.status === 'suspended' && <span className="bad">ngừng hoạt động</span>}</span></td>
               <td data-label="Key" className="num">{Number(t.active_keys)}</td>
               <td data-label="Nguồn" className="num">{Number(t.subscriptions)}</td>
               <td data-label="Signal" className="num">{Number(t.signals)}</td>

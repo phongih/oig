@@ -101,6 +101,122 @@ export function adminRouter(opts: AppOptions): Router {
     res.status(201).json({ id, ...b.data, apiKey, note: 'apiKey is shown once; store it securely' });
   });
 
+  // ── Tenant administration ──
+
+  r.get('/tenants/:tenantId', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    if (!tid.success) return res.status(404).json({ error: 'not found' });
+    const out = await withTenant(tid.data, async (tx) => {
+      const t = await tx.query('SELECT id, slug, name, status, created_at, llm_monthly_token_budget FROM tenants');
+      if (!t.rows[0]) return null;
+      const [keys, subs, packs, counts] = await Promise.all([
+        tx.query('SELECT key_prefix, label, scopes, created_at, last_used_at, revoked_at FROM api_keys ORDER BY created_at DESC'),
+        tx.query(
+          `SELECT ts.source_id, ts.pack_id, ts.pack_config, ts.enabled, ts.created_at,
+                  s.name AS source_name, s.url AS source_url, s.kind, s.enabled AS source_enabled, s.last_fetched_at
+             FROM tenant_sources ts JOIN sources s ON s.id = ts.source_id ORDER BY s.name, ts.pack_id`),
+        tx.query('SELECT pack_id, config, updated_at FROM tenant_packs ORDER BY pack_id'),
+        tx.query(`SELECT pack_id, count(*)::int AS n FROM signals GROUP BY pack_id`),
+      ]);
+      return { tenant: t.rows[0], keys: keys.rows, subscriptions: subs.rows, packs: packs.rows, signalsByPack: counts.rows };
+    });
+    if (!out) return res.status(404).json({ error: 'not found' });
+    res.json(out);
+  });
+
+  r.patch('/tenants/:tenantId', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    const b = z.object({ status: z.enum(['active', 'suspended']).optional(), name: z.string().min(1).max(200).optional() }).strict().safeParse(req.body);
+    if (!tid.success || !b.success) return res.status(400).json({ error: 'invalid request' });
+    const row = await withTenant(tid.data, async (tx) => {
+      const u = await tx.query(
+        'UPDATE tenants SET status = COALESCE($1, status), name = COALESCE($2, name) RETURNING id, slug, name, status',
+        [b.data.status ?? null, b.data.name ?? null],
+      );
+      if (u.rows[0]) await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: b.data.status ? `tenant.${b.data.status === 'active' ? 'reactivate' : 'suspend'}` : 'tenant.update', target: tid.data, detail: b.data });
+      return u.rows[0];
+    });
+    if (!row) return res.status(404).json({ error: 'tenant not found' });
+    await sync();
+    res.json(row);
+  });
+
+  r.put('/tenants/:tenantId/packs/:packId', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    const pack = getPack(String(req.params.packId));
+    if (!tid.success) return res.status(400).json({ error: 'invalid tenant id' });
+    if (!pack) return res.status(404).json({ error: 'unknown pack' });
+    const cfg = z.record(z.string(), z.unknown()).safeParse(req.body?.config ?? {});
+    if (!cfg.success) return res.status(400).json({ error: 'config must be an object' });
+    let config: Record<string, unknown>;
+    try { config = pack.validateConfig ? pack.validateConfig(cfg.data) : cfg.data; }
+    catch (e) { return res.status(400).json({ error: `Cấu hình không hợp lệ: ${(e as Error).message}` }); }
+    const row = await withTenant(tid.data, async (tx) => {
+      if (!(await tx.query('SELECT 1 FROM tenants')).rowCount) return null;
+      const u = await tx.query(
+        `INSERT INTO tenant_packs (tenant_id, pack_id, config) VALUES ($1,$2,$3)
+         ON CONFLICT (tenant_id, pack_id) DO UPDATE SET config = EXCLUDED.config, updated_at = now() RETURNING *`,
+        [tid.data, pack.id, config],
+      );
+      await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: 'tenant_pack.update', target: pack.id });
+      return u.rows[0];
+    });
+    if (!row) return res.status(404).json({ error: 'tenant not found' });
+    res.json(row);
+  });
+
+  /** Bulk: subscribe or unsubscribe many sources to one tenant + pack, atomically. */
+  r.post('/tenants/:tenantId/subscriptions/bulk', async (req, res) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    const b = z.object({
+      /** clear_override: drop per-source pack_config so the tenant-level config applies. */
+      action: z.enum(['add', 'remove', 'clear_override']),
+      sourceIds: z.array(z.uuid()).min(1).max(500),
+      packId: z.string(),
+      packConfig: z.record(z.string(), z.unknown()).default({}),
+    }).safeParse(req.body);
+    if (!tid.success || !b.success) return res.status(400).json({ error: b.error ? z.prettifyError(b.error) : 'invalid tenant id' });
+    const pack = getPack(b.data.packId);
+    if (!pack) return res.status(400).json({ error: `unknown pack '${b.data.packId}'` });
+    let packConfig = b.data.packConfig;
+    if (b.data.action === 'add' && Object.keys(packConfig).length && pack.validateConfig) {
+      try { packConfig = pack.validateConfig(packConfig); } catch (e) { return res.status(400).json({ error: `invalid packConfig: ${(e as Error).message}` }); }
+    }
+    const ids = [...new Set(b.data.sourceIds)];
+    const known = await db().query('SELECT id FROM sources WHERE id = ANY($1::uuid[])', [ids]);
+    if (known.rowCount !== ids.length) return res.status(404).json({ error: 'one or more sources not found' });
+    const changed = await withTenant(tid.data, async (tx) => {
+      if (!(await tx.query('SELECT 1 FROM tenants')).rowCount) return null;
+      const r2 = b.data.action === 'clear_override'
+        ? await tx.query(`UPDATE tenant_sources SET pack_config = '{}'::jsonb WHERE source_id = ANY($1::uuid[]) AND pack_id = $2`, [ids, pack.id])
+        : b.data.action === 'add'
+        ? await tx.query(
+            `INSERT INTO tenant_sources (tenant_id, source_id, pack_id, pack_config)
+             SELECT $1, unnest($2::uuid[]), $3, $4
+             ON CONFLICT (tenant_id, source_id, pack_id) DO UPDATE SET enabled = true`,
+            [tid.data, ids, pack.id, packConfig])
+        : await tx.query('DELETE FROM tenant_sources WHERE source_id = ANY($1::uuid[]) AND pack_id = $2', [ids, pack.id]);
+      await recordAudit(tx, { tenantId: tid.data, actor: 'admin', action: `subscription.bulk_${b.data.action}`, target: pack.id, detail: { count: ids.length } });
+      return r2.rowCount ?? 0;
+    });
+    if (changed === null) return res.status(404).json({ error: 'tenant not found' });
+    await sync();
+    res.json({ changed });
+  });
+
+  /** Bulk: pause or resume many sources. */
+  r.post('/sources/bulk', async (req, res) => {
+    const b = z.object({ sourceIds: z.array(z.uuid()).min(1).max(500), enabled: z.boolean() }).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ error: z.prettifyError(b.error) });
+    const n = await withSystem(async (tx) => {
+      const u = await tx.query('UPDATE sources SET enabled = $2 WHERE id = ANY($1::uuid[])', [b.data.sourceIds, b.data.enabled]);
+      await recordAudit(tx, { actor: 'admin', action: b.data.enabled ? 'source.bulk_resume' : 'source.bulk_pause', detail: { count: b.data.sourceIds.length } });
+      return u.rowCount ?? 0;
+    });
+    await sync();
+    res.json({ changed: n });
+  });
+
   r.post('/tenants/:tenantId/api-keys', async (req, res) => {
     const tid = z.uuid().safeParse(req.params.tenantId);
     const b = keyBody.safeParse(req.body ?? {});

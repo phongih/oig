@@ -4,6 +4,7 @@ import { ago, hostOf, PACK_LABEL, when } from '../format';
 import { useApi } from '../hooks';
 import { Loading, Notice } from '../ui';
 import type { Catalog } from './SourceNew';
+import { clean, PackConfigFields } from '../packConfig';
 
 interface Detail {
   source: {
@@ -19,34 +20,6 @@ interface Detail {
   document_count: number;
 }
 interface TenantRow { id: string; slug: string; name: string }
-
-function PackConfigFields({ fields, value, onChange }: {
-  fields: Catalog['packs'][number]['configFields']; value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void;
-}) {
-  return (
-    <>
-      {fields.map((f) => (
-        <label key={f.name} className="field field-wide">
-          <span>{f.label}</span>
-          {f.type === 'lines' ? (
-            <textarea rows={3} value={Array.isArray(value[f.name]) ? (value[f.name] as string[]).join('\n') : ''}
-              onChange={(e) => {
-                const lines = e.target.value.split('\n').map((l) => l.trim());
-                onChange({ ...value, [f.name]: lines.some(Boolean) ? lines : undefined });
-              }} />
-          ) : (
-            <input type={f.type === 'number' ? 'number' : 'text'} value={String(value[f.name] ?? '')}
-              onChange={(e) => onChange({ ...value, [f.name]: f.type === 'number' ? Number(e.target.value) : e.target.value })} />
-          )}
-          {f.help && <small className="muted">{f.help}</small>}
-        </label>
-      ))}
-    </>
-  );
-}
-
-const clean = (v: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? x.filter(Boolean) : x]).filter(([, x]) => x !== undefined && !(Array.isArray(x) && x.length === 0)));
 
 export function SourceDetail({ session, id, created }: { session: Session; id: string; created: boolean }) {
   const { data, error, loading, reload } = useApi<Detail>(session, `/v1/admin/sources/${id}`);
@@ -184,6 +157,7 @@ export function SourceDetail({ session, id, created }: { session: Session; id: s
             </select>
           </label>
           <PackConfigFields fields={packFields(sub.packId)} value={sub.config} onChange={(c) => setSub({ ...sub, config: c })} />
+          {packFields(sub.packId).length > 0 && <p className="muted small field-wide">Để trống để dùng cấu hình chung của tenant (trang Tenant). Điền ở đây chỉ khi nguồn này cần cấu hình riêng.</p>}
           <div className="actions field-wide"><button className="btn btn-primary" disabled={!sub.tenantId}>Gắn nguồn</button></div>
         </form>
       </section>
