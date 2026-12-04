@@ -7,6 +7,7 @@ import { attachTenant, resolveTenantKey } from './auth.js';
 import { quotaMiddleware, type ApiQuota } from './api-quota.js';
 import { apiError, SIGNAL_COLUMNS, SIGNAL_STATUSES, toProvenanceDto, toSignalDto } from './consumer-contract.js';
 import { openApiDocument } from './openapi.js';
+import { organizationReadRoutes, organizationWriteRoutes } from './organization-routes.js';
 
 /**
  * Consumer API (/v2) for the tenant's own systems (EduOS, OGC): a stable,
@@ -160,6 +161,9 @@ export function consumerRouter(opts: { quota?: ApiQuota }): Router {
     if (!row) return res.status(404).json(apiError('not_found', 'Không có signal này'));
     res.json({ signal: toSignalDto(row) });
   });
+
+  organizationReadRoutes(r, scope('organizations:read'));
+  organizationWriteRoutes(r, scope('organizations:write'));
 
   r.use((_req, res) => res.status(404).json(apiError('not_found', 'Không có endpoint này')));
   return r;

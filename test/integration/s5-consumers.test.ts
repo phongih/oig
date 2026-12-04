@@ -186,6 +186,6 @@ run('S5 consumer integration (EduOS + OGC)', () => {
     const spec = (await request(app).get('/v2/openapi.json')).body;
     expect(spec.openapi).toBe('3.1.0');
     expect(Object.keys(spec.components.schemas)).toEqual(expect.arrayContaining(['Signal', 'Provenance', 'SignalList', 'Changes']));
-    expect(Object.keys(spec.paths)).toEqual(['/me', '/packs', '/signals', '/signals/changes', '/signals/{id}']);
+    expect(Object.keys(spec.paths)).toEqual(['/me', '/packs', '/signals', '/signals/changes', '/organizations', '/organizations/import', '/organizations/{id}', '/signals/{id}']);
   });
 });

@@ -245,7 +245,7 @@ export function onboardingRouter(opts: AppOptions): Router {
       await withTenant(id, async (tx) => {
         await tx.query('INSERT INTO tenants (id, slug, name, llm_monthly_token_budget) VALUES ($1,$2,$3,$4)', [id, d.slug, d.name, d.llmMonthlyTokens]);
         await tx.query('INSERT INTO api_keys (tenant_id, key_prefix, key_hash, label, scopes) VALUES ($1,$2,$3,$4,$5)',
-          [id, key.prefix, key.hash, d.keyLabel, ['signals:read', 'signals:write']]);
+          [id, key.prefix, key.hash, d.keyLabel, ['signals:read', 'signals:write', 'organizations:read', 'organizations:write']]);
         for (const p of packs) {
           if (Object.keys(p.config).length) {
             await tx.query('INSERT INTO tenant_packs (tenant_id, pack_id, config) VALUES ($1,$2,$3)', [id, p.pack.id, p.config]);

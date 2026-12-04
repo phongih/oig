@@ -283,6 +283,7 @@ Xác thực bằng `Authorization: Bearer <key>`. Key tenant có scope `signals:
 | POST | `/v1/signals/bulk` | Xác nhận / bác bỏ nhiều signal (`ids`, `status`, `note`), mỗi signal một dòng audit |
 | PATCH | `/v1/signals/:id` | Xác minh: `unverified / verified / rejected / expired` (có audit) |
 | GET | `/v1/signals/changes?after=&limit=&pack=` | Nguồn thay đổi theo con trỏ (đọc bù, đồng bộ lần đầu) |
+| GET | `/v1/organizations`, `/v1/organizations/:id` | Tìm tổ chức theo vị trí và loại hình (xem `docs/integration.md`) |
 | GET / POST | `/v1/webhooks` | Webhook của tenant (scope `webhooks:manage`); secret chỉ hiện một lần |
 | PATCH / DELETE | `/v1/webhooks/:id` | Sửa bộ lọc, bật / tắt, xoá |
 | POST | `/v1/webhooks/:id/test`, `/v1/webhooks/:id/rotate-secret` | Gửi thử (`ping`), đổi secret |

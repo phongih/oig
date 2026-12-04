@@ -9,6 +9,10 @@ Hệ thống của tenant chỉ dùng **Consumer API `/v2`** và webhook. Hợp 
 | `GET /v2/signals?pack=&status=verified,unverified&from=&to=&entity=&topic=&limit=&cursor=` | Danh sách, mới nhất trước; `from`/`to` là thời điểm sự kiện (ISO 8601); phân trang bằng `nextCursor` |
 | `GET /v2/signals/:id` | Signal + toàn bộ chuỗi bằng chứng: bài gốc, nguồn, lần thu thập (mã băm nội dung), quyết định policy |
 | `GET /v2/signals/changes?after=&limit=&pack=` | Nguồn thay đổi theo con trỏ |
+| `GET /v2/organizations?q=&kind=&subtype=&tag=&province=&district=&near=lat,lng&radiusKm=&sort=&limit=&offset=` | Tìm tổ chức theo vị trí và loại hình (`organizations:read`) |
+| `GET /v2/organizations/{id}` | Chi tiết + số signal liên quan (qua `entityKey`) |
+| `POST /v2/organizations/import` | Nhập ≤ 300 tổ chức, cùng `source`+`sourceRef` thì cập nhật (`organizations:write`) |
+| `DELETE /v2/organizations/{id}` | Xóa (`organizations:write`) |
 | `PATCH /v2/signals/:id` | `{status: verified \| rejected \| unverified, note}` (quyền `signals:write`) |
 
 Lỗi luôn có dạng `{"error": {"code": "...", "message": "..."}}`. Id của tenant khác trả `404` như id không tồn tại. Mỗi key có giới hạn request riêng (mặc định 300/phút): header `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`; vượt thì `429` kèm `Retry-After`.
@@ -86,3 +90,20 @@ Mỗi signal được tạo, đổi trạng thái, có thêm bằng chứng ho�
 ## 4. Xác nhận / bác bỏ từ hệ thống của tenant
 
 `PATCH /v2/signals/:id { "status": "verified" | "rejected", "note": "…" }`. Thay đổi này cũng phát `signal.status_changed`, nên mọi hệ thống khác của tenant đều thấy.
+
+## Tìm tổ chức theo vị trí và loại hình
+
+Danh bạ tổ chức (trường, dự án, công ty…) của tenant. Chỉ `name` là bắt buộc; `kind`, `subtype`, `tags` là chữ tự do nên thêm ngành mới không cần đổi schema.
+
+- **Không phân biệt dấu**: `q=quoc te` khớp "Quốc tế".
+- **Địa danh linh hoạt**: `TP.HCM`, `Sài Gòn`, `Hồ Chí Minh` là một; `Quận 7`, `Q7`, `7` là một.
+- **Bán kính**: `near=10.73,106.72&radiusKm=5` trả kết quả gần nhất trước kèm `distanceKm` (tối đa 500 km).
+- **Nhiều giá trị**: `kind=school,kindergarten` khớp bất kỳ.
+- **Liên kết signal**: đặt `entityKey` = id trong `payload.entity`, rồi lấy tin bằng `GET /v2/signals?entity=<entityKey>`.
+- **Nhập lặp an toàn**: cùng (`source`, `sourceRef`) thì cập nhật; thiếu `sourceRef` thì tự sinh từ tên + địa chỉ + tọa độ. Dòng sai được báo theo chỉ số, dòng đúng vẫn lưu.
+- **Không lưu liên hệ**: email và số điện thoại trong `attrs`, `address`, `aliases`, `tags` bị từ chối.
+
+```
+curl -H "Authorization: Bearer $KEY" \
+  "https://oig.eduos.vn/v2/organizations?kind=school&subtype=international&province=TP.HCM&near=10.73,106.72&radiusKm=10"
+```

@@ -84,3 +84,43 @@ export function toProvenanceDto(r: Record<string, any>): ProvenanceDto {
 export function apiError(code: string, message: string) {
   return { error: { code, message } };
 }
+
+export const organizationDto = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  aliases: z.array(z.string()),
+  kind: z.string(),
+  subtype: z.string().nullable(),
+  tags: z.array(z.string()),
+  country: z.string(),
+  province: z.string().nullable(),
+  district: z.string().nullable(),
+  ward: z.string().nullable(),
+  address: z.string().nullable(),
+  location: z.object({ lat: z.number(), lng: z.number() }).strict().nullable(),
+  /** Distance from `near` in km (only when searching by position). */
+  distanceKm: z.number().nullable(),
+  website: z.string().nullable(),
+  domain: z.string().nullable(),
+  /** Joins to signals: GET /v2/signals?entity=<entityKey>. */
+  entityKey: z.string().nullable(),
+  attrs: z.record(z.string(), z.unknown()),
+  source: z.string(),
+  sourceRef: z.string(),
+  confidence: z.number().nullable(),
+  createdAt: iso,
+  updatedAt: iso,
+}).strict();
+export type OrganizationDto = z.infer<typeof organizationDto>;
+
+export function toOrganizationDto(r: Record<string, any>): OrganizationDto {
+  return {
+    id: r.id, name: r.name, aliases: r.aliases ?? [], kind: r.kind, subtype: r.subtype ?? null, tags: r.tags ?? [],
+    country: r.country, province: r.province ?? null, district: r.district ?? null, ward: r.ward ?? null, address: r.address ?? null,
+    location: r.lat == null ? null : { lat: Number(r.lat), lng: Number(r.lng) },
+    distanceKm: r.distance_km == null ? null : Math.round(Number(r.distance_km) * 100) / 100,
+    website: r.website ?? null, domain: r.domain ?? null, entityKey: r.entity_key ?? null, attrs: r.attrs ?? {},
+    source: r.source, sourceRef: r.source_ref, confidence: r.confidence == null ? null : Number(r.confidence),
+    createdAt: ts(r.created_at)!, updatedAt: ts(r.updated_at)!,
+  };
+}
