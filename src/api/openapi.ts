@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { changesDto, errorDto, provenanceDto, signalDetailDto, signalDto, signalListDto } from './consumer-contract.js';
+import { changesDto, errorDto, provenanceDto, signalDetailDto, signalDto, signalListDto, organizationDto } from './consumer-contract.js';
 
 /** OpenAPI 3.1 for the consumer API; schemas are generated from the same zod contract the code uses. */
 export function openApiDocument() {
@@ -31,7 +31,7 @@ export function openApiDocument() {
       securitySchemes: { apiKey: { type: 'http', scheme: 'bearer', description: 'API key của tenant: oig_<prefix>_<secret>' } },
       schemas: {
         Signal: schema(signalDto), Provenance: schema(provenanceDto), SignalList: schema(signalListDto),
-        SignalDetail: schema(signalDetailDto), Changes: schema(changesDto), Error: schema(errorDto),
+        SignalDetail: schema(signalDetailDto), Changes: schema(changesDto), Error: schema(errorDto), Organization: schema(organizationDto),
       },
     },
     paths: {
@@ -58,6 +58,36 @@ export function openApiDocument() {
           parameters: [q('after', 'changeSeq đã xử lý (0 lần đầu)', { type: 'integer', minimum: 0 }), q('limit', '1–500', { type: 'integer' }), q('pack', 'Pack id')],
           responses: { 200: { description: 'OK', ...json(ref('Changes')) }, ...errors },
         },
+      },
+
+      '/organizations': {
+        get: {
+          summary: 'Tìm tổ chức theo vị trí và loại hình (cần quyền organizations:read)',
+          parameters: [
+            q('q', 'Từ khóa, không phân biệt dấu (tên, bí danh, thẻ, địa chỉ)'),
+            q('kind', 'Loại, nhiều giá trị cách nhau bằng dấu phẩy, ví dụ school,kindergarten'),
+            q('subtype', 'Loại phụ, ví dụ international'), q('tag', 'Thẻ (khớp bất kỳ)'),
+            q('province', 'Tỉnh/thành; chấp nhận "TP.HCM", "Hồ Chí Minh", "Sài Gòn"'),
+            q('district', 'Quận/huyện; "Quận 7", "Q7", "7" là một'),
+            q('country', 'Mã quốc gia ISO, mặc định không lọc'), q('entity', 'entityKey liên kết với signal'),
+            q('near', 'Tọa độ tâm "lat,lng"'), q('radiusKm', '0.1–500, mặc định 5', { type: 'number' }),
+            q('sort', 'name | distance | updated (mặc định distance khi có near)'),
+            q('limit', '1–200, mặc định 50', { type: 'integer' }), q('offset', 'mặc định 0', { type: 'integer' }),
+          ],
+          responses: { 200: { description: 'OK', ...json({ type: 'object', properties: { data: { type: 'array', items: ref('Organization') }, total: { type: 'integer' }, limit: { type: 'integer' }, offset: { type: 'integer' } } }) }, ...errors },
+        },
+      },
+      '/organizations/import': {
+        post: {
+          summary: 'Nhập tối đa 300 tổ chức; cùng (source, sourceRef) thì cập nhật, không nhân đôi (cần organizations:write)',
+          requestBody: json({ type: 'object', required: ['items'], properties: { items: { type: 'array', maxItems: 300, items: { type: 'object', required: ['name'] } } } }),
+          responses: { 200: { description: 'inserted / updated / rejected kèm lỗi theo từng dòng' }, ...errors },
+        },
+      },
+      '/organizations/{id}': {
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        get: { summary: 'Chi tiết tổ chức kèm số signal liên quan', responses: { 200: { description: 'OK' }, 404: { description: 'Không có', ...json(ref('Error')) }, ...errors } },
+        delete: { summary: 'Xóa (cần organizations:write)', responses: { 204: { description: 'Đã xóa' }, 404: { description: 'Không có', ...json(ref('Error')) }, ...errors } },
       },
       '/signals/{id}': {
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],

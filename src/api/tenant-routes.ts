@@ -6,6 +6,7 @@ import { recordAudit } from '../core/store/audit.js';
 import { requireScope, requireTenant } from './auth.js';
 import { briefing } from './briefing.js';
 import { webhookRouter } from './webhook-routes.js';
+import { organizationReadRoutes } from './organization-routes.js';
 import { quotaMiddleware, type ApiQuota } from './api-quota.js';
 
 const listQuery = z.object({
@@ -213,6 +214,8 @@ export function tenantRouter(quota?: ApiQuota): Router {
     if (!out) return res.status(404).json({ error: 'not found' });
     res.json(out);
   });
+
+  organizationReadRoutes(r, requireScope('organizations:read'));
 
   /** Weekly briefing for the console's home page ("Bản tin"). */
   r.get('/briefing', requireScope('signals:read'), async (req, res) => {

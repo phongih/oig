@@ -34,7 +34,7 @@ const subscriptionBody = z.object({
 
 const keyBody = z.object({
   label: z.string().max(200).default(''),
-  scopes: z.array(z.enum(['signals:read', 'signals:write', 'webhooks:manage'])).min(1).default(['signals:read']),
+  scopes: z.array(z.enum(['signals:read', 'signals:write', 'webhooks:manage', 'organizations:read', 'organizations:write'])).min(1).default(['signals:read']),
 });
 
 const draftSchema = z.object({
@@ -87,7 +87,7 @@ export function adminRouter(opts: AppOptions): Router {
       if (e.code === '23505') return res.status(409).json({ error: 'slug already exists' });
       throw e;
     }
-    const apiKey = await issueKey(id, 'initial', ['signals:read', 'signals:write']);
+    const apiKey = await issueKey(id, 'initial', ['signals:read', 'signals:write', 'organizations:read', 'organizations:write']);
     res.status(201).json({ id, ...b.data, apiKey, note: 'apiKey is shown once; store it securely' });
   });
 
