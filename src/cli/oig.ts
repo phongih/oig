@@ -5,7 +5,10 @@
  *   oig seed-referral <tenantId> [--include-github]
  *                                 Register the Referral Pack sources and subscribe the tenant (idempotent).
  *   oig llm-ping [prompt]         One direct call to the configured LLM provider (no tenant, no cache).
+ *   oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run]
+ *                                 Import organizations from CSV (idempotent per source + sourceRef/name+address).
  */
+import { readFile } from 'node:fs/promises';
 import { closeDb } from '../lib/db.js';
 import { createMemoryRateLimiter } from '../core/governance/rate-limiter.js';
 import { collectSource } from '../core/pipeline/collect.js';
@@ -18,6 +21,8 @@ import { hostOf } from '../lib/url.js';
 import { recordAudit } from '../core/store/audit.js';
 import { providerFromEnv } from '../core/llm/registry.js';
 import { config } from '../lib/config.js';
+import { csvToOrganizations } from '../core/store/org-csv.js';
+import { organizationInput, upsertOrganization } from '../core/store/organizations.js';
 
 const [cmd, arg] = process.argv.slice(2);
 
@@ -59,10 +64,36 @@ try {
     const t0 = Date.now();
     const r = await provider.complete({ task: 'cli.ping', prompt: arg ?? 'Reply with the single word: pong', maxOutputTokens: 512 });
     console.log(JSON.stringify({ provider: provider.id, model: provider.model, ms: Date.now() - t0, ...r }, null, 2));
+  } else if (cmd === 'import-orgs' && arg) {
+    const file = process.argv[4];
+    if (!file) throw new Error('usage: oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run]');
+    const si = process.argv.indexOf('--source');
+    const parsed = csvToOrganizations(await readFile(file, 'utf8'), { source: si > 0 ? process.argv[si + 1] ?? 'csv' : 'csv' });
+    if (parsed.error) throw new Error(parsed.error);
+    if (parsed.unknownColumns.length) console.log(`Bỏ qua cột không nhận ra: ${parsed.unknownColumns.join(', ')}`);
+    const valid: ReturnType<typeof organizationInput.parse>[] = [];
+    let rejected = 0;
+    for (const { line, item } of parsed.rows) {
+      const p = organizationInput.safeParse(item);
+      if (p.success) valid.push(p.data);
+      else { rejected++; console.log(`dòng ${line}: ${p.error.issues.map((i) => `${i.path.join('.') || 'item'}: ${i.message}`).join('; ')}`); }
+    }
+    let inserted = 0, updated = 0;
+    if (!process.argv.includes('--dry-run') && valid.length) {
+      await withTenant(arg, async (tx) => {
+        if (!(await tx.query('SELECT 1 FROM tenants')).rowCount) throw new Error(`tenant ${arg} not found`);
+        for (const o of valid) (await upsertOrganization(tx, arg, o)).inserted ? inserted++ : updated++;
+        await recordAudit(tx, { tenantId: arg, actor: 'cli', action: 'organization.import', detail: { inserted, updated, rejected, file: file.split(/[\\/]/).pop() } });
+      });
+    }
+    console.log(process.argv.includes('--dry-run')
+      ? `Chạy thử: ${valid.length} dòng hợp lệ, ${rejected} dòng lỗi (chưa ghi gì).`
+      : `Đã nhập: ${inserted} mới, ${updated} cập nhật, ${rejected} lỗi.`);
+    if (rejected && !valid.length) process.exitCode = 1;
   } else if (cmd === 'packs') {
     for (const p of listPacks()) console.log(`${p.id}@${p.version}  ${p.description}`);
   } else {
-    console.log('usage: oig collect-once <sourceId> | oig packs | oig seed-referral <tenantId> [--include-github] | oig llm-ping [prompt]');
+    console.log('usage: oig collect-once <sourceId> | oig packs | oig seed-referral <tenantId> [--include-github] | oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run] | oig llm-ping [prompt]');
     process.exitCode = 1;
   }
 } finally {

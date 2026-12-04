@@ -107,3 +107,12 @@ Danh bạ tổ chức (trường, dự án, công ty…) của tenant. Chỉ `na
 curl -H "Authorization: Bearer $KEY" \
   "https://oig.eduos.vn/v2/organizations?kind=school&subtype=international&province=TP.HCM&near=10.73,106.72&radiusKm=10"
 ```
+
+### Nhập từ CSV
+
+```
+npm run oig -- import-orgs <tenantId> danh-sach.csv --dry-run    # chạy thử, chưa ghi
+npm run oig -- import-orgs <tenantId> danh-sach.csv [--source ten-nguon]
+```
+
+Tiêu đề cột tiếng Việt hoặc tiếng Anh, không phân biệt dấu: `Tên`, `Loại hình`, `Loại phụ`, `Tỉnh/thành`, `Quận/huyện`, `Phường/xã`, `Địa chỉ`, `Vĩ độ`, `Kinh độ`, `Thẻ` (cách nhau bằng `;` hoặc `|`), `Website`, `Mã` (làm `sourceRef`). Chỉ cột tên là bắt buộc. Dấu phân cách `,` hoặc `;` tự nhận từ dòng tiêu đề; tọa độ viết `10,7296` hay `10.7296` đều được. Cột không nhận ra bị bỏ qua và được báo; dòng lỗi được báo theo số dòng, dòng đúng vẫn nhập. Nhập lại cùng file chỉ cập nhật, không nhân đôi.
