@@ -129,9 +129,9 @@ node dist/cli/oig.js seed-orgs-osm <tenantId> --near 10.7594,106.7063 --radius-k
 ```
 
 - `--kind school,kindergarten,college,university,language_school` để lọc loại (mặc định lấy cả năm).
-- Bán kính tối đa 15 km, mỗi lần chạy gọi Overpass một lần. Nếu báo quá tải, chờ vài phút rồi chạy lại.
+- Bán kính tối đa 15 km, mỗi lần chạy gọi Overpass một lần. Nếu máy chủ công cộng quá tải (502/503/504/429) hoặc không truy cập được, lệnh tự chuyển sang máy chủ dự phòng; nếu cả hai đều lỗi thì chờ vài phút rồi chạy lại.
 - OSM thường thiếu quận/huyện nên `--province` và `--district` điền cho mọi kết quả; chỉ dùng khi bán kính nằm gọn trong khu vực đó, nếu không hãy chạy từng quận với bán kính nhỏ.
 - Nhập lặp an toàn: mỗi đối tượng OSM có `sourceRef` riêng (`node/123`), chạy lại chỉ cập nhật.
 - `subtype` `international` / `bilingual` chỉ là suy đoán từ tên ("quốc tế", "song ngữ", "international"), `confidence` thấp hơn (0,5), và `attrs.subtypeSource` ghi rõ. Hãy rà lại.
 - Không đọc số điện thoại hay email từ OSM. Console hiện dòng ghi nguồn OpenStreetMap khi kết quả có dữ liệu từ đây.
-- Tự đặt máy chủ Overpass khác bằng `OIG_OVERPASS_URL`.
+- Tự đặt máy chủ Overpass bằng `OIG_OVERPASS_URL` (nhiều địa chỉ cách nhau bằng dấu phẩy, thử lần lượt).

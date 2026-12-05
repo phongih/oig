@@ -8,7 +8,7 @@ import type { OrganizationInput } from './organizations.js';
  */
 
 export const OSM_AMENITIES = { school: 'school', kindergarten: 'kindergarten', college: 'college', university: 'university', language_school: 'language_school' } as const;
-export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+export const DEFAULT_OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 export const MAX_RADIUS_KM = 15;
 export const OSM_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)';
 
@@ -59,17 +59,37 @@ export function osmToOrganizations(json: unknown, defaults: { province?: string;
   return { items, skipped };
 }
 
-export async function fetchOverpass(query: string, opts: { url?: string; fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {}): Promise<unknown> {
+const RETRYABLE = new Set([429, 502, 503, 504]);
+
+/**
+ * One request per endpoint, moving on to the next on overload or network errors.
+ * OIG_OVERPASS_URL (comma-separated) overrides the public endpoints.
+ */
+export async function fetchOverpass(query: string, opts: { urls?: string[]; fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {}): Promise<unknown> {
   const f = opts.fetchImpl ?? fetch;
-  const res = await f(opts.url ?? process.env.OIG_OVERPASS_URL ?? DEFAULT_OVERPASS_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'OIG-org-seeder/1.0 (+https://oig.eduos.vn)', accept: 'application/json' },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
-  });
-  if (res.status === 429 || res.status === 504) throw new Error(`Overpass đang quá tải (HTTP ${res.status}); thử lại sau ít phút`);
-  if (!res.ok) throw new Error(`Overpass trả về HTTP ${res.status}`);
-  const text = await res.text();
-  if (text.length > (opts.maxBytes ?? 8_000_000)) throw new Error('Phản hồi Overpass quá lớn; giảm bán kính');
-  return JSON.parse(text);
+  const env = process.env.OIG_OVERPASS_URL?.split(',').map((x) => x.trim()).filter(Boolean);
+  const urls = opts.urls ?? (env?.length ? env : DEFAULT_OVERPASS_URLS);
+  const failures: string[] = [];
+  for (const url of urls) {
+    let host = url;
+    try { host = new URL(url).host; } catch { /* keep raw */ }
+    try {
+      const res = await f(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'OIG-org-seeder/1.0 (+https://oig.eduos.vn)', accept: 'application/json' },
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
+      });
+      if (RETRYABLE.has(res.status)) { failures.push(`${host}: HTTP ${res.status}`); continue; }
+      if (!res.ok) throw new Error(`${host} trả về HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.length > (opts.maxBytes ?? 8_000_000)) throw new Error('Phản hồi Overpass quá lớn; giảm bán kính');
+      return JSON.parse(text);
+    } catch (e) {
+      const err = e as Error;
+      if (/HTTP \d+$|quá lớn/.test(err.message) && !/fetch failed|timeout|aborted/i.test(err.message)) throw err;
+      failures.push(`${host}: ${err.message}`);
+    }
+  }
+  throw new Error(`Overpass đang quá tải hoặc không truy cập được (${failures.join('; ')}); thử lại sau ít phút`);
 }

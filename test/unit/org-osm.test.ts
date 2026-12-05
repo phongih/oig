@@ -29,12 +29,23 @@ describe('OSM seed', () => {
     for (const it of items) expect(organizationInput.safeParse(it).success).toBe(true);
   });
   it('rejects a malformed response', () => expect(() => osmToOrganizations({ foo: 1 })).toThrow(/không hợp lệ/));
-  it('surfaces Overpass overload clearly and posts the query', async () => {
-    const calls: { body: string }[] = [];
-    const f = (async (_u: unknown, init: { body: URLSearchParams }) => { calls.push({ body: init.body.get('data')! }); return { status: 429, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
-    await expect(fetchOverpass('Q', { fetchImpl: f })).rejects.toThrow(/quá tải/);
-    expect(calls[0]!.body).toBe('Q');
-    const ok = (async () => ({ status: 200, ok: true, text: async () => '{"elements":[]}' })) as unknown as typeof fetch;
-    expect(await fetchOverpass('Q', { fetchImpl: ok })).toEqual({ elements: [] });
+  it('moves to the next endpoint on overload and posts the query', async () => {
+    const seen: string[] = [];
+    const f = (async (u: string, init: { body: URLSearchParams }) => {
+      seen.push(`${u}|${init.body.get('data')}`);
+      return u.includes('a.test') ? { status: 502, ok: false, text: async () => '' } : { status: 200, ok: true, text: async () => '{"elements":[]}' };
+    }) as unknown as typeof fetch;
+    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).toEqual({ elements: [] });
+    expect(seen).toEqual(['https://a.test/x|Q', 'https://b.test/x|Q']);
+  });
+  it('treats network errors like overload, and reports every failure when all fail', async () => {
+    const f = (async (u: string) => { if (u.includes('a.test')) throw new Error('fetch failed'); return { status: 504, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/a\.test: fetch failed; b\.test: HTTP 504/);
+  });
+  it('does not retry a real client error (bad query)', async () => {
+    let n = 0;
+    const f = (async () => { n++; return { status: 400, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/HTTP 400/);
+    expect(n).toBe(1);
   });
 });
