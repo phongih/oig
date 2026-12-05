@@ -44,3 +44,26 @@ describe('organizationQuery', () => {
     expect(organizationQuery.safeParse({ near: 'abc' }).success).toBe(false);
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { parseCsv } from '../../src/lib/csv.js';
+import { csvToOrganizations } from '../../src/core/store/org-csv.js';
+
+describe('CSV import', () => {
+  it('parses quotes, embedded delimiters and CRLF', () => {
+    expect(parseCsv('a,b\r\n"x, ""y""",2\r\n\r\n3,\r\n')).toEqual([['a', 'b'], ['x, "y"', '2'], ['3', '']]);
+  });
+  it('maps Vietnamese headers, decimal commas and tag lists', () => {
+    const r = csvToOrganizations(readFileSync('test/fixtures/organizations.csv', 'utf8'), { source: 'csv' });
+    expect(r.unknownColumns).toEqual(['Ghi chú']);
+    expect(r.rows).toHaveLength(3);
+    expect(r.rows[0]!.item).toMatchObject({ name: 'Trường Quốc tế "Sao Mai", cơ sở 2', lat: 10.7296, lng: 106.721, tags: ['IB', 'Cambridge'], source: 'csv' });
+    const ok = organizationInput.safeParse(r.rows[0]!.item);
+    expect(ok.success).toBe(true);
+    expect(organizationInput.safeParse(r.rows[1]!.item).success).toBe(true);
+    expect(organizationInput.safeParse(r.rows[2]!.item).success).toBe(false); // no name
+  });
+  it('needs a name column', () => {
+    expect(csvToOrganizations('kind,province\nschool,HN').error).toMatch(/cột tên/);
+  });
+});
