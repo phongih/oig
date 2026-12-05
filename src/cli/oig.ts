@@ -24,7 +24,7 @@ import { recordAudit } from '../core/store/audit.js';
 import { providerFromEnv } from '../core/llm/registry.js';
 import { config } from '../lib/config.js';
 import { csvToOrganizations } from '../core/store/org-csv.js';
-import { buildOverpassQuery, fetchOverpass, osmToOrganizations } from '../core/store/org-osm.js';
+import { fetchOsmByKind, osmToOrganizations } from '../core/store/org-osm.js';
 import { organizationInput, upsertOrganization } from '../core/store/organizations.js';
 
 const [cmd, arg] = process.argv.slice(2);
@@ -98,8 +98,9 @@ try {
     const near = opt('--near')?.split(',').map(Number);
     const radiusKm = Number(opt('--radius-km'));
     if (!near || near.length !== 2 || near.some(Number.isNaN) || !radiusKm) throw new Error('usage: oig seed-orgs-osm <tenantId> --near lat,lng --radius-km N [--kind school,kindergarten] [--province X] [--district Y] [--dry-run]');
-    const query = buildOverpassQuery({ lat: near[0]!, lng: near[1]!, radiusKm, kinds: opt('--kind')?.split(',').map((x) => x.trim()) });
-    const { items, skipped } = osmToOrganizations(await fetchOverpass(query), { province: opt('--province'), district: opt('--district') });
+    const found = await fetchOsmByKind({ lat: near[0]!, lng: near[1]!, radiusKm, kinds: opt('--kind')?.split(',').map((x) => x.trim()) }, { onProgress: (m) => console.log(`  ${m}`) });
+    if (found.failedKinds.length) console.log(`Cảnh báo: chưa lấy được ${found.failedKinds.join(', ')} (Overpass bận) — chạy lại với --kind ${found.failedKinds.join(',')} để bổ sung.`);
+    const { items, skipped } = osmToOrganizations({ elements: found.elements }, { province: opt('--province'), district: opt('--district') });
     const valid: ReturnType<typeof organizationInput.parse>[] = [];
     let rejected = 0;
     for (const it of items) {
