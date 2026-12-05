@@ -94,7 +94,7 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
     catch (e) { say((e as Error).message, false); }
   }
   async function issueIntegration() {
-    const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${id}/api-keys`, { method: 'POST', body: { label: 'tích hợp', scopes: ['signals:read', 'signals:write', 'webhooks:manage'] } });
+    const r = await api<{ apiKey: string }>(session, `/v1/admin/tenants/${id}/api-keys`, { method: 'POST', body: { label: 'tích hợp', scopes: ['signals:read', 'signals:write', 'webhooks:manage', 'organizations:read', 'organizations:write'] } });
     setNewKey(r.apiKey); say('Đã cấp key tích hợp.'); reload();
   }
   async function issue() {

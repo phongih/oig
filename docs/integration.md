@@ -28,7 +28,7 @@ Cách làm khuyến nghị: nhận webhook để cập nhật tức thời, và 
 
 ## 1. Key tích hợp
 
-Quản trị OIG → Tenant → tab **Tích hợp** → *Cấp key tích hợp*. Key có quyền `signals:read`, `signals:write` (xác nhận / bác bỏ signal từ hệ thống của tenant) và `webhooks:manage`. Key chỉ hiện một lần; lưu vào biến môi trường của hệ thống nhận, ví dụ `OIG_API_KEY`.
+Quản trị OIG → Tenant → tab **Tích hợp** → *Cấp key tích hợp*. Key có quyền `signals:read`, `signals:write` (xác nhận / bác bỏ signal từ hệ thống của tenant), `webhooks:manage`, `organizations:read` và `organizations:write` (tìm và nhập danh bạ tổ chức). Key chỉ hiện một lần; lưu vào biến môi trường của hệ thống nhận, ví dụ `OIG_API_KEY`.
 
 ## 2. Webhook
 
