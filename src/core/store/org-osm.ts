@@ -20,7 +20,8 @@ export function buildOverpassQuery(s: OsmSearch): string {
   const kinds = (s.kinds?.length ? s.kinds : Object.keys(OSM_AMENITIES)).filter((k) => k in OSM_AMENITIES);
   if (!kinds.length) throw new Error(`kind phải thuộc: ${Object.keys(OSM_AMENITIES).join(', ')}`);
   const around = `around:${Math.round(s.radiusKm * 1000)},${s.lat},${s.lng}`;
-  return `[out:json][timeout:40];nwr["amenity"~"^(${kinds.join('|')})$"]["name"](${around});out center tags;`;
+  // Exact key=value per kind (indexed) instead of a regex over every amenity in the area.
+  return `[out:json][timeout:40];(${kinds.map((k) => `nwr["amenity"="${k}"]["name"](${around});`).join('')});out center tags;`;
 }
 
 interface OsmElement { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }
@@ -84,7 +85,13 @@ export async function fetchOverpass(query: string, opts: { urls?: string[]; fetc
       if (!res.ok) throw new Error(`${host} trả về HTTP ${res.status}`);
       const text = await res.text();
       if (text.length > (opts.maxBytes ?? 8_000_000)) throw new Error('Phản hồi Overpass quá lớn; giảm bán kính');
-      return JSON.parse(text);
+      // Overpass reports timeouts and overload as an XML page (often with HTTP 200), or as a JSON "remark".
+      let json: { remark?: string } | null = null;
+      if (!text.trimStart().startsWith('<')) { try { json = JSON.parse(text); } catch { /* handled below */ } }
+      if (json && !/runtime error|too busy|timed out|out of memory/i.test(json.remark ?? '')) return json;
+      const why = (json?.remark ?? text.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 160);
+      failures.push(`${host}: ${why || 'phản hồi không phải JSON'}`);
+      continue;
     } catch (e) {
       const err = e as Error;
       if (/HTTP \d+$|quá lớn/.test(err.message) && !/fetch failed|timeout|aborted/i.test(err.message)) throw err;

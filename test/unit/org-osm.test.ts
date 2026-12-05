@@ -14,7 +14,9 @@ describe('OSM seed', () => {
   it('builds a bounded Overpass query', () => {
     const q = buildOverpassQuery({ lat: 10.7594, lng: 106.7063, radiusKm: 5, kinds: ['school', 'kindergarten'] });
     expect(q).toContain('around:5000,10.7594,106.7063');
-    expect(q).toContain('^(school|kindergarten)$');
+    expect(q).toContain('nwr["amenity"="school"]["name"](around:5000,10.7594,106.7063);');
+    expect(q).toContain('nwr["amenity"="kindergarten"]');
+    expect(q).not.toContain('~');
     expect(() => buildOverpassQuery({ lat: 10, lng: 106, radiusKm: 50 })).toThrow(/radiusKm/);
     expect(() => buildOverpassQuery({ lat: 10, lng: 106, radiusKm: 2, kinds: ['bar'] })).toThrow(/kind/);
   });
@@ -41,6 +43,16 @@ describe('OSM seed', () => {
   it('treats network errors like overload, and reports every failure when all fail', async () => {
     const f = (async (u: string) => { if (u.includes('a.test')) throw new Error('fetch failed'); return { status: 504, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
     await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/a\.test: fetch failed; b\.test: HTTP 504/);
+  });
+  it('reads Overpass XML error pages and JSON remarks as failures, and moves on', async () => {
+    const xml = '<?xml version="1.0"?><html><body><p><strong>Error</strong>: runtime error: Query timed out in "query" at line 1 after 41 seconds.</p></body></html>';
+    const f = (async (u: string) => {
+      if (u.includes('a.test')) return { status: 200, ok: true, text: async () => xml };
+      if (u.includes('b.test')) return { status: 200, ok: true, text: async () => '{"elements":[],"remark":"runtime error: Query ran out of memory"}' };
+      return { status: 200, ok: true, text: async () => '{"elements":[{"type":"node","id":1}]}' };
+    }) as unknown as typeof fetch;
+    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x', 'https://c.test/x'], fetchImpl: f })).toEqual({ elements: [{ type: 'node', id: 1 }] });
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/a\.test: Error : runtime error: Query timed out.*b\.test: runtime error: Query ran out of memory/);
   });
   it('does not retry a real client error (bad query)', async () => {
     let n = 0;
