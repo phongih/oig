@@ -7,6 +7,7 @@ import { Loading, Notice } from '../ui';
 import { confirmDialog } from '../dialog';
 import { editBudget } from '../tenantActions';
 import { Integration } from './Integration';
+import { Organizations } from './Organizations';
 import type { Catalog } from './SourceNew';
 
 interface Detail {
@@ -184,6 +185,8 @@ export function TenantDetail({ session, id }: { session: Session; id: string }) 
         }} />
       )}
 
+      {tab === 'organizations' && <Organizations session={session} route={location.hash.slice(1)} tenantId={id} />}
+
       {tab === 'integration' && (
         <Integration session={session} tenantId={id} onIssueKey={issueIntegration}
           packIds={[...new Set(data.subscriptions.map((x) => x.pack_id))]} />
@@ -299,7 +302,7 @@ const MARK = { ok: 'Xong', warn: 'Cần xem', todo: 'Chưa có' } as const;
 type Check = NonNullable<Detail['readiness']>[number];
 const TABS = [
   { id: 'overview', label: 'Tổng quan' }, { id: 'sources', label: 'Nguồn' },
-  { id: 'config', label: 'Đối tượng theo dõi' }, { id: 'keys', label: 'API key' }, { id: 'integration', label: 'Tích hợp' },
+  { id: 'config', label: 'Đối tượng theo dõi' }, { id: 'organizations', label: 'Tổ chức' }, { id: 'keys', label: 'API key' }, { id: 'integration', label: 'Tích hợp' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
