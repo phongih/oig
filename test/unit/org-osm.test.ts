@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { buildOverpassQuery, fetchOverpass, osmToOrganizations } from '../../src/core/store/org-osm.js';
+import { organizationInput } from '../../src/core/store/organizations.js';
+
+const sample = { elements: [
+  { type: 'node', id: 1, lat: 10.7296, lon: 106.721, tags: { amenity: 'school', name: 'Trường Quốc tế Mẫu', 'name:en': 'Sample International School', 'addr:housenumber': '1', 'addr:street': 'Đường A', website: 'https://mau.example', phone: '0909123456', email: 'a@b.vn', 'operator:type': 'private' } },
+  { type: 'way', id: 2, center: { lat: 10.74, lon: 106.71 }, tags: { amenity: 'kindergarten', 'name:vi': 'Mầm non Mẫu 2', 'addr:district': 'Quận 7' } },
+  { type: 'node', id: 3, lat: 10.7, lon: 106.7, tags: { amenity: 'school' } },
+  { type: 'node', id: 4, tags: { amenity: 'school', name: 'Không tọa độ' } },
+  { type: 'node', id: 5, lat: 10.7, lon: 106.7, tags: { amenity: 'cafe', name: 'Quán' } },
+] };
+
+describe('OSM seed', () => {
+  it('builds a bounded Overpass query', () => {
+    const q = buildOverpassQuery({ lat: 10.7594, lng: 106.7063, radiusKm: 5, kinds: ['school', 'kindergarten'] });
+    expect(q).toContain('around:5000,10.7594,106.7063');
+    expect(q).toContain('^(school|kindergarten)$');
+    expect(() => buildOverpassQuery({ lat: 10, lng: 106, radiusKm: 50 })).toThrow(/radiusKm/);
+    expect(() => buildOverpassQuery({ lat: 10, lng: 106, radiusKm: 2, kinds: ['bar'] })).toThrow(/kind/);
+  });
+  it('maps elements, skips unusable ones, never reads contact tags', () => {
+    const { items, skipped } = osmToOrganizations(sample, { province: 'TP.HCM' });
+    expect(skipped).toBe(3);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ name: 'Trường Quốc tế Mẫu', kind: 'school', subtype: 'international', source: 'osm', sourceRef: 'node/1', province: 'TP.HCM', address: '1 Đường A', website: 'https://mau.example', tags: ['private'] });
+    expect(items[0]!.aliases).toEqual(['Sample International School']);
+    expect(items[1]).toMatchObject({ kind: 'kindergarten', name: 'Mầm non Mẫu 2', lat: 10.74, lng: 106.71, district: 'Quận 7', subtype: null, sourceRef: 'way/2' });
+    expect(JSON.stringify(items)).not.toMatch(/0909|a@b\.vn/);
+    for (const it of items) expect(organizationInput.safeParse(it).success).toBe(true);
+  });
+  it('rejects a malformed response', () => expect(() => osmToOrganizations({ foo: 1 })).toThrow(/không hợp lệ/));
+  it('surfaces Overpass overload clearly and posts the query', async () => {
+    const calls: { body: string }[] = [];
+    const f = (async (_u: unknown, init: { body: URLSearchParams }) => { calls.push({ body: init.body.get('data')! }); return { status: 429, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
+    await expect(fetchOverpass('Q', { fetchImpl: f })).rejects.toThrow(/quá tải/);
+    expect(calls[0]!.body).toBe('Q');
+    const ok = (async () => ({ status: 200, ok: true, text: async () => '{"elements":[]}' })) as unknown as typeof fetch;
+    expect(await fetchOverpass('Q', { fetchImpl: ok })).toEqual({ elements: [] });
+  });
+});

@@ -1,0 +1,75 @@
+import { fold } from '../../lib/fold.js';
+import type { OrganizationInput } from './organizations.js';
+
+/**
+ * Seed the organization directory from OpenStreetMap (Overpass API).
+ * Data © OpenStreetMap contributors, ODbL: records carry source 'osm' and the attribution in attrs.
+ * Contact tags (phone, email) are never read.
+ */
+
+export const OSM_AMENITIES = { school: 'school', kindergarten: 'kindergarten', college: 'college', university: 'university', language_school: 'language_school' } as const;
+export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+export const MAX_RADIUS_KM = 15;
+export const OSM_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)';
+
+export interface OsmSearch { lat: number; lng: number; radiusKm: number; kinds?: string[] }
+
+export function buildOverpassQuery(s: OsmSearch): string {
+  if (!(s.radiusKm > 0 && s.radiusKm <= MAX_RADIUS_KM)) throw new Error(`radiusKm phải trong (0, ${MAX_RADIUS_KM}]`);
+  if (Math.abs(s.lat) > 90 || Math.abs(s.lng) > 180) throw new Error('tọa độ ngoài phạm vi');
+  const kinds = (s.kinds?.length ? s.kinds : Object.keys(OSM_AMENITIES)).filter((k) => k in OSM_AMENITIES);
+  if (!kinds.length) throw new Error(`kind phải thuộc: ${Object.keys(OSM_AMENITIES).join(', ')}`);
+  const around = `around:${Math.round(s.radiusKm * 1000)},${s.lat},${s.lng}`;
+  return `[out:json][timeout:40];nwr["amenity"~"^(${kinds.join('|')})$"]["name"](${around});out center tags;`;
+}
+
+interface OsmElement { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }
+
+const INTERNATIONAL = /(^| )(quoc te|international|intl)( |$)/;
+const BILINGUAL = /(^| )(song ngu|bilingual)( |$)/;
+
+/** Elements → import items. `defaults` fills province/district that OSM often lacks; items outside the area are the caller's concern. */
+export function osmToOrganizations(json: unknown, defaults: { province?: string; district?: string } = {}): { items: OrganizationInput[]; skipped: number } {
+  const els = (json as { elements?: OsmElement[] } | null)?.elements;
+  if (!Array.isArray(els)) throw new Error('Phản hồi Overpass không hợp lệ');
+  const items: OrganizationInput[] = [];
+  let skipped = 0;
+  for (const e of els) {
+    const t = e.tags ?? {};
+    const name = (t['name:vi'] ?? t.name ?? '').trim();
+    const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
+    const kind = OSM_AMENITIES[t.amenity as keyof typeof OSM_AMENITIES];
+    if (!name || !kind || lat == null || lng == null) { skipped++; continue; }
+    const key = fold(name);
+    const subtype = INTERNATIONAL.test(key) ? 'international' : BILINGUAL.test(key) ? 'bilingual' : null;
+    const tags = [...new Set([t['operator:type'], t.religion ? 'religious' : null, t['isced:level'] ? `isced-${t['isced:level']}` : null].filter((x): x is string => !!x))];
+    const alt = [t.name, t['name:en'], t.alt_name, t.short_name].filter((x): x is string => !!x && x !== name).slice(0, 5);
+    const address = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ') || t['addr:full'] || null;
+    const website = /^https?:\/\//i.test(t.website ?? '') ? t.website!.trim().slice(0, 300) : null;
+    items.push({
+      name: name.slice(0, 200), aliases: alt.map((a) => a.slice(0, 200)), kind, subtype, tags: tags.map((x) => x.slice(0, 60)), country: 'VN',
+      province: t['addr:city'] ?? t['addr:province'] ?? defaults.province ?? null,
+      district: t['addr:district'] ?? t['addr:suburb'] ?? defaults.district ?? null,
+      ward: t['addr:subdistrict'] ?? t['addr:ward'] ?? null,
+      address: address ? address.slice(0, 300) : null, lat, lng, website, domain: null, entityKey: null,
+      attrs: { osm: `${e.type}/${e.id}`, license: 'ODbL', attribution: OSM_ATTRIBUTION, ...(subtype ? { subtypeSource: 'name-heuristic' } : {}) },
+      source: 'osm', sourceRef: `${e.type}/${e.id}`, confidence: subtype ? 0.5 : 0.7,
+    });
+  }
+  return { items, skipped };
+}
+
+export async function fetchOverpass(query: string, opts: { url?: string; fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {}): Promise<unknown> {
+  const f = opts.fetchImpl ?? fetch;
+  const res = await f(opts.url ?? process.env.OIG_OVERPASS_URL ?? DEFAULT_OVERPASS_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'OIG-org-seeder/1.0 (+https://oig.eduos.vn)', accept: 'application/json' },
+    body: new URLSearchParams({ data: query }),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
+  });
+  if (res.status === 429 || res.status === 504) throw new Error(`Overpass đang quá tải (HTTP ${res.status}); thử lại sau ít phút`);
+  if (!res.ok) throw new Error(`Overpass trả về HTTP ${res.status}`);
+  const text = await res.text();
+  if (text.length > (opts.maxBytes ?? 8_000_000)) throw new Error('Phản hồi Overpass quá lớn; giảm bán kính');
+  return JSON.parse(text);
+}
