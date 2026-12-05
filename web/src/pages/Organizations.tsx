@@ -8,7 +8,7 @@ interface Org {
   id: string; name: string; kind: string; subtype: string | null; tags: string[];
   province: string | null; district: string | null; address: string | null;
   location: { lat: number; lng: number } | null; distanceKm: number | null;
-  website: string | null; entityKey: string | null;
+  website: string | null; entityKey: string | null; source: string;
 }
 interface Result { data: Org[]; total: number; limit: number; offset: number }
 
@@ -84,6 +84,7 @@ export function Organizations({ session, route }: { session: Session; route: str
         data.total === 0 ? <Notice>Không có tổ chức nào khớp. Thử bỏ bớt bộ lọc, hoặc nhập dữ liệu qua <code>POST /v2/organizations/import</code>.</Notice> : (
           <>
             <p className="muted" aria-live="polite">{data.total} tổ chức{data.total > PAGE && `, hiển thị ${offset + 1}–${offset + data.data.length}`}</p>
+            {data.data.some((o) => o.source === 'osm') && <p className="muted">Một phần dữ liệu từ OpenStreetMap, © OpenStreetMap contributors (ODbL).</p>}
             <table className="rows">
               <thead><tr><th>Tên</th><th>Loại</th><th>Khu vực</th>{params.has('near') && <th className="num">Cách</th>}<th>Signal</th></tr></thead>
               <tbody>

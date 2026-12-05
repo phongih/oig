@@ -7,6 +7,8 @@
  *   oig llm-ping [prompt]         One direct call to the configured LLM provider (no tenant, no cache).
  *   oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run]
  *                                 Import organizations from CSV (idempotent per source + sourceRef/name+address).
+ *   oig seed-orgs-osm <tenantId> --near lat,lng --radius-km N [--kind school,kindergarten] [--province X] [--district Y] [--dry-run]
+ *                                 Fill the directory from OpenStreetMap (ODbL). Idempotent per OSM object.
  */
 import { readFile } from 'node:fs/promises';
 import { closeDb } from '../lib/db.js';
@@ -22,6 +24,7 @@ import { recordAudit } from '../core/store/audit.js';
 import { providerFromEnv } from '../core/llm/registry.js';
 import { config } from '../lib/config.js';
 import { csvToOrganizations } from '../core/store/org-csv.js';
+import { buildOverpassQuery, fetchOverpass, osmToOrganizations } from '../core/store/org-osm.js';
 import { organizationInput, upsertOrganization } from '../core/store/organizations.js';
 
 const [cmd, arg] = process.argv.slice(2);
@@ -90,10 +93,36 @@ try {
       ? `Chạy thử: ${valid.length} dòng hợp lệ, ${rejected} dòng lỗi (chưa ghi gì).`
       : `Đã nhập: ${inserted} mới, ${updated} cập nhật, ${rejected} lỗi.`);
     if (rejected && !valid.length) process.exitCode = 1;
+  } else if (cmd === 'seed-orgs-osm' && arg) {
+    const opt = (n: string) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
+    const near = opt('--near')?.split(',').map(Number);
+    const radiusKm = Number(opt('--radius-km'));
+    if (!near || near.length !== 2 || near.some(Number.isNaN) || !radiusKm) throw new Error('usage: oig seed-orgs-osm <tenantId> --near lat,lng --radius-km N [--kind school,kindergarten] [--province X] [--district Y] [--dry-run]');
+    const query = buildOverpassQuery({ lat: near[0]!, lng: near[1]!, radiusKm, kinds: opt('--kind')?.split(',').map((x) => x.trim()) });
+    const { items, skipped } = osmToOrganizations(await fetchOverpass(query), { province: opt('--province'), district: opt('--district') });
+    const valid: ReturnType<typeof organizationInput.parse>[] = [];
+    let rejected = 0;
+    for (const it of items) {
+      const p = organizationInput.safeParse(it);
+      if (p.success) valid.push(p.data); else { rejected++; console.log(`bỏ qua ${it.sourceRef}: ${p.error.issues.map((i) => i.message).join('; ')}`); }
+    }
+    let inserted = 0, updated = 0;
+    if (!process.argv.includes('--dry-run') && valid.length) {
+      await withTenant(arg, async (tx) => {
+        if (!(await tx.query('SELECT 1 FROM tenants')).rowCount) throw new Error(`tenant ${arg} not found`);
+        for (const o of valid) (await upsertOrganization(tx, arg, o)).inserted ? inserted++ : updated++;
+        await recordAudit(tx, { tenantId: arg, actor: 'cli', action: 'organization.import', detail: { inserted, updated, rejected, source: 'osm', near, radiusKm } });
+      });
+    }
+    for (const o of valid.slice(0, 15)) console.log(`${o.kind.padEnd(13)} ${o.name}${o.subtype ? `  [${o.subtype}]` : ''}`);
+    if (valid.length > 15) console.log(`… và ${valid.length - 15} nơi khác`);
+    console.log(process.argv.includes('--dry-run')
+      ? `Chạy thử: ${valid.length} tổ chức tìm thấy, ${skipped} bỏ qua (thiếu tên/tọa độ), ${rejected} lỗi. Chưa ghi gì.`
+      : `Đã nhập từ OpenStreetMap: ${inserted} mới, ${updated} cập nhật, ${skipped} bỏ qua, ${rejected} lỗi.`);
   } else if (cmd === 'packs') {
     for (const p of listPacks()) console.log(`${p.id}@${p.version}  ${p.description}`);
   } else {
-    console.log('usage: oig collect-once <sourceId> | oig packs | oig seed-referral <tenantId> [--include-github] | oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run] | oig llm-ping [prompt]');
+    console.log('usage: oig collect-once <sourceId> | oig packs | oig seed-referral <tenantId> [--include-github] | oig import-orgs <tenantId> <file.csv> [--source name] [--dry-run] | oig seed-orgs-osm <tenantId> --near lat,lng --radius-km N [...] | oig llm-ping [prompt]');
     process.exitCode = 1;
   }
 } finally {

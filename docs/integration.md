@@ -116,3 +116,22 @@ npm run oig -- import-orgs <tenantId> danh-sach.csv [--source ten-nguon]
 ```
 
 Tiêu đề cột tiếng Việt hoặc tiếng Anh, không phân biệt dấu: `Tên`, `Loại hình`, `Loại phụ`, `Tỉnh/thành`, `Quận/huyện`, `Phường/xã`, `Địa chỉ`, `Vĩ độ`, `Kinh độ`, `Thẻ` (cách nhau bằng `;` hoặc `|`), `Website`, `Mã` (làm `sourceRef`). Chỉ cột tên là bắt buộc. Dấu phân cách `,` hoặc `;` tự nhận từ dòng tiêu đề; tọa độ viết `10,7296` hay `10.7296` đều được. Cột không nhận ra bị bỏ qua và được báo; dòng lỗi được báo theo số dòng, dòng đúng vẫn nhập. Nhập lại cùng file chỉ cập nhật, không nhân đôi.
+
+### Lấp danh bạ từ OpenStreetMap
+
+Không cần có sẵn danh sách: lấy trường học, mầm non, cao đẳng, đại học và trường ngoại ngữ quanh một điểm từ OpenStreetMap (© OpenStreetMap contributors, giấy phép ODbL).
+
+```
+# chạy thử, chưa ghi gì
+node dist/cli/oig.js seed-orgs-osm <tenantId> --near 10.7594,106.7063 --radius-km 5 --province "TP.HCM" --district "Quận 7" --dry-run
+# nhập thật
+node dist/cli/oig.js seed-orgs-osm <tenantId> --near 10.7594,106.7063 --radius-km 5 --province "TP.HCM" --district "Quận 7"
+```
+
+- `--kind school,kindergarten,college,university,language_school` để lọc loại (mặc định lấy cả năm).
+- Bán kính tối đa 15 km, mỗi lần chạy gọi Overpass một lần. Nếu báo quá tải, chờ vài phút rồi chạy lại.
+- OSM thường thiếu quận/huyện nên `--province` và `--district` điền cho mọi kết quả; chỉ dùng khi bán kính nằm gọn trong khu vực đó, nếu không hãy chạy từng quận với bán kính nhỏ.
+- Nhập lặp an toàn: mỗi đối tượng OSM có `sourceRef` riêng (`node/123`), chạy lại chỉ cập nhật.
+- `subtype` `international` / `bilingual` chỉ là suy đoán từ tên ("quốc tế", "song ngữ", "international"), `confidence` thấp hơn (0,5), và `attrs.subtypeSource` ghi rõ. Hãy rà lại.
+- Không đọc số điện thoại hay email từ OSM. Console hiện dòng ghi nguồn OpenStreetMap khi kết quả có dữ liệu từ đây.
+- Tự đặt máy chủ Overpass khác bằng `OIG_OVERPASS_URL`.
