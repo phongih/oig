@@ -36,6 +36,7 @@ const ADMIN_NAV = [
   { href: '/admin/sources', label: 'Nguồn' },
   { href: '/admin/suggestions', label: 'Gợi ý' },
   { href: '/admin/tenants', label: 'Tenant' },
+  { href: '/admin/organizations', label: 'Tổ chức' },
   { href: '/admin/packs', label: 'Pack' },
   { href: '/admin/eval', label: 'Đánh giá' },
   { href: '/admin/audit', label: 'Audit' },
@@ -92,7 +93,8 @@ export function App() {
   let page: React.ReactNode;
   if (session.mode === 'admin') {
     const src = match('/admin/sources/:id', route);
-    if (path === '/admin/suggestions') page = <Suggestions session={session} />;
+    if (path === '/admin/organizations') page = <Organizations session={session} route={route} />;
+    else if (path === '/admin/suggestions') page = <Suggestions session={session} />;
     else if (path === '/admin/sources/new') page = <SourceNew session={session} />;
     else if (path === '/admin/sources/import') page = <SourceImport session={session} />;
     else if (src) page = <SourceDetail key={src.id} session={session} id={src.id!} created={route.includes('created=1')} />;

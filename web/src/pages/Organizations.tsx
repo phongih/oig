@@ -30,17 +30,21 @@ export function Organizations({ session, route }: { session: Session; route: str
 
   const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
   for (const f of FIELDS) { const v = q.get(f); if (v && (f !== 'radiusKm' || q.get('near'))) params.set(f, v); }
-  const tid = q.get('tid') ?? '';
-  const { data: tenants } = useApi<{ data: { id: string; name: string; status: string }[] }>(session, '/v1/admin/tenants');
-  const { data, error, loading } = useApi<Result>(session, tid ? `/v1/admin/tenants/${tid}/organizations?${params}` : null);
+  // Tenant console (API key): /v1/organizations, no tenant to pick. Admin console (Google / token): choose a tenant, read via the admin route.
+  const isAdmin = session.mode === 'admin';
+  const base = isAdmin ? '/admin/organizations' : '/organizations';
+  const tid = isAdmin ? (q.get('tid') ?? '') : '';
+  const ready = !isAdmin || !!tid;
+  const { data: tenants } = useApi<{ data: { id: string; name: string; status: string }[] }>(session, isAdmin ? '/v1/admin/tenants' : null);
+  const { data, error, loading } = useApi<Result>(session, !ready ? null : isAdmin ? `/v1/admin/tenants/${tid}/organizations?${params}` : `/v1/organizations?${params}`);
 
   const apply = (extra: Record<string, string> = {}) => {
     const n = new URLSearchParams();
-    if (tid) n.set('tid', tid);
+    if (isAdmin && tid) n.set('tid', tid);
     for (const f of FIELDS) { const v = (extra[f] ?? draft[f] ?? '').trim(); if (v) n.set(f, v); }
-    go(`/organizations?${n}`);
+    go(`${base}?${n}`);
   };
-  const page = (to: number) => { const n = new URLSearchParams(q); if (to > 0) n.set('offset', String(to)); else n.delete('offset'); go(`/organizations?${n}`); };
+  const page = (to: number) => { const n = new URLSearchParams(q); if (to > 0) n.set('offset', String(to)); else n.delete('offset'); go(`${base}?${n}`); };
   const locate = () => {
     setGeoErr(null);
     if (!navigator.geolocation) { setGeoErr('Trình duyệt không hỗ trợ định vị.'); return; }
@@ -55,13 +59,13 @@ export function Organizations({ session, route }: { session: Session; route: str
     <>
       <PageHead title="Tổ chức" />
       <form className="filters" onSubmit={(e) => { e.preventDefault(); apply(); }}>
-        <label className="field">
+        {isAdmin && <label className="field">
           <span>Tenant</span>
-          <select value={tid} onChange={(e) => go(e.target.value ? `/organizations?tid=${e.target.value}` : '/organizations')}>
+          <select value={tid} onChange={(e) => go(e.target.value ? `${base}?tid=${e.target.value}` : base)}>
             <option value="">Chọn tenant</option>
             {tenants?.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
         {FIELDS.map((f) => (
           <label key={f} className="field">
             <span>{LABEL[f]}</span>
@@ -71,12 +75,12 @@ export function Organizations({ session, route }: { session: Session; route: str
         ))}
         <button className="btn btn-primary" type="submit">Tìm</button>
         <button className="btn" type="button" onClick={locate}>Quanh tôi</button>
-        <button className="btn btn-quiet" type="button" onClick={() => go('/organizations')}>Xóa lọc</button>
+        <button className="btn btn-quiet" type="button" onClick={() => go(tid ? `${base}?tid=${tid}` : base)}>Xóa lọc</button>
       </form>
       {geoErr && <Notice kind="error">{geoErr}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
-      {!tid && <Notice>Chọn tenant để xem tổ chức của tenant đó.</Notice>}
-      {tid && loading && !data ? <Loading /> : tid && data && (
+      {!ready && <Notice>Chọn tenant để xem tổ chức của tenant đó.</Notice>}
+      {ready && loading && !data ? <Loading /> : ready && data && (
         data.total === 0 ? <Notice>Không có tổ chức nào khớp. Thử bỏ bớt bộ lọc, hoặc nhập dữ liệu qua <code>POST /v2/organizations/import</code>.</Notice> : (
           <>
             <p className="muted" aria-live="polite">{data.total} tổ chức{data.total > PAGE && `, hiển thị ${offset + 1}–${offset + data.data.length}`}</p>
