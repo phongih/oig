@@ -107,6 +107,16 @@ run('organizations (integration)', () => {
     expect((await as(ro, request(app).post('/v2/organizations/import')).send({ items })).status).toBe(403);
   });
 
+  it('admin console reads a chosen tenant through /v1/admin, tenant key cannot', async () => {
+    await as(a, request(app).post('/v2/organizations/import')).send({ items: [items[1]] });
+    const r = await A(request(app).get(`/v1/admin/tenants/${a.id}/organizations`)).query({ province: 'tphcm', kind: 'kindergarten' });
+    expect(r.status).toBe(200);
+    expect(r.body.total).toBe(1);
+    expect((await A(request(app).get(`/v1/admin/tenants/${b.id}/organizations`))).body.total).toBe(0);
+    expect((await request(app).get(`/v1/admin/tenants/${a.id}/organizations`)).status).toBe(401);
+    expect((await as(a, request(app).get(`/v1/admin/tenants/${a.id}/organizations`))).status).toBe(401);
+  });
+
   it('is described in OpenAPI', async () => {
     const r = await request(app).get('/v2/openapi.json');
     expect(Object.keys(r.body.paths)).toContain('/organizations');
