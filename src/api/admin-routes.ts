@@ -18,6 +18,7 @@ import { suggestionRouter } from './suggestion-routes.js';
 import { webhookRouter } from './webhook-routes.js';
 import { onboardingRouter, tenantReadiness } from './onboarding.js';
 import { adminHome } from './admin-home.js';
+import { organizationReadRoutes } from './organization-routes.js';
 import { exportSourceRow, MAX_IMPORT_ROWS, parseSourceFile, SOURCE_FILE_FORMAT } from '../core/engine/source-file.js';
 import { canonicalSector, commitSourceImport, insertSource, planSourceImport, publicRow, sectorField, sourceBody } from './source-schema.js';
 
@@ -228,6 +229,18 @@ export function adminRouter(opts: AppOptions): Router {
     const apiKey = await issueKey(tid.data, b.data.label, b.data.scopes);
     res.status(201).json({ apiKey, scopes: b.data.scopes });
   });
+
+  // Console đọc tổ chức theo tenant. Admin đã qua requireAdmin ở trên,
+  // nên chỉ cần gắn tenant từ đường dẫn; không cần scope của API key.
+  const tenantOrgs = Router({ mergeParams: true });
+  tenantOrgs.use((req, res, next) => {
+    const tid = z.uuid().safeParse(req.params.tenantId);
+    if (!tid.success) return next();
+    req.tenant = { tenantId: tid.data, apiKeyId: 'admin-console', scopes: ['organizations:read'] };
+    next();
+  });
+  organizationReadRoutes(tenantOrgs, (_req, _res, next) => next());
+  r.use('/tenants/:tenantId', tenantOrgs);
 
   r.put('/tenants/:tenantId/llm-budget', async (req, res) => {
     const tid = z.uuid().safeParse(req.params.tenantId);

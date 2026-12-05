@@ -30,10 +30,13 @@ export function Organizations({ session, route }: { session: Session; route: str
 
   const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
   for (const f of FIELDS) { const v = q.get(f); if (v && (f !== 'radiusKm' || q.get('near'))) params.set(f, v); }
-  const { data, error, loading } = useApi<Result>(session, `/v1/organizations?${params}`);
+  const tid = q.get('tid') ?? '';
+  const { data: tenants } = useApi<{ data: { id: string; name: string; status: string }[] }>(session, '/v1/admin/tenants');
+  const { data, error, loading } = useApi<Result>(session, tid ? `/v1/admin/tenants/${tid}/organizations?${params}` : null);
 
   const apply = (extra: Record<string, string> = {}) => {
     const n = new URLSearchParams();
+    if (tid) n.set('tid', tid);
     for (const f of FIELDS) { const v = (extra[f] ?? draft[f] ?? '').trim(); if (v) n.set(f, v); }
     go(`/organizations?${n}`);
   };
@@ -52,6 +55,13 @@ export function Organizations({ session, route }: { session: Session; route: str
     <>
       <PageHead title="Tổ chức" />
       <form className="filters" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+        <label className="field">
+          <span>Tenant</span>
+          <select value={tid} onChange={(e) => go(e.target.value ? `/organizations?tid=${e.target.value}` : '/organizations')}>
+            <option value="">Chọn tenant</option>
+            {tenants?.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
         {FIELDS.map((f) => (
           <label key={f} className="field">
             <span>{LABEL[f]}</span>
@@ -65,7 +75,8 @@ export function Organizations({ session, route }: { session: Session; route: str
       </form>
       {geoErr && <Notice kind="error">{geoErr}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
-      {loading && !data ? <Loading /> : data && (
+      {!tid && <Notice>Chọn tenant để xem tổ chức của tenant đó.</Notice>}
+      {tid && loading && !data ? <Loading /> : tid && data && (
         data.total === 0 ? <Notice>Không có tổ chức nào khớp. Thử bỏ bớt bộ lọc, hoặc nhập dữ liệu qua <code>POST /v2/organizations/import</code>.</Notice> : (
           <>
             <p className="muted" aria-live="polite">{data.total} tổ chức{data.total > PAGE && `, hiển thị ${offset + 1}–${offset + data.data.length}`}</p>
