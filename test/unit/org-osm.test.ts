@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOverpassQuery, fetchOverpass, osmToOrganizations } from '../../src/core/store/org-osm.js';
+import { buildOverpassQuery, fetchOverpass, fetchOsmByKind, osmToOrganizations } from '../../src/core/store/org-osm.js';
 import { organizationInput } from '../../src/core/store/organizations.js';
 
 const sample = { elements: [
@@ -65,5 +65,21 @@ describe('OSM seed', () => {
     const f = (async () => { n++; return { status: 400, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
     await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 1 })).rejects.toThrow(/HTTP 400/);
     expect(n).toBe(1);
+  });
+  it('queries one kind at a time, merges and dedupes, and reports kinds that failed', async () => {
+    const bodies: string[] = [];
+    const f = (async (_u: string, init: { body: URLSearchParams }) => {
+      const q = init.body.get('data')!;
+      bodies.push(q);
+      if (q.includes('"kindergarten"')) return { status: 502, ok: false, text: async () => '' };
+      return { status: 200, ok: true, text: async () => '{"elements":[{"type":"node","id":1},{"type":"node","id":2}]}' };
+    }) as unknown as typeof fetch;
+    const r = await fetchOsmByKind({ lat: 10.75, lng: 106.7, radiusKm: 3, kinds: ['school', 'kindergarten', 'college'] }, { urls: ['https://a.test/x'], fetchImpl: f, rounds: 1 });
+    expect(bodies).toHaveLength(3);
+    expect(bodies.every((b) => (b.match(/nwr\[/g) ?? []).length === 1)).toBe(true);
+    expect(r.elements).toHaveLength(2);
+    expect(r.failedKinds).toEqual(['kindergarten']);
+    const allFail = (async () => ({ status: 502, ok: false, text: async () => '' })) as unknown as typeof fetch;
+    await expect(fetchOsmByKind({ lat: 10.75, lng: 106.7, radiusKm: 3, kinds: ['school'] }, { urls: ['https://a.test/x'], fetchImpl: allFail, rounds: 1 })).rejects.toThrow(/quá tải/);
   });
 });

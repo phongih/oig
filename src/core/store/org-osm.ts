@@ -105,3 +105,36 @@ export async function fetchOverpass(query: string, opts: { urls?: string[]; fetc
   }
   throw new Error(`Overpass đang quá tải hoặc không truy cập được (${failures.join('; ')}); thử lại sau ít phút`);
 }
+
+/**
+ * One light query per kind, run in sequence and merged. The public Overpass servers queue heavy
+ * queries for a long time, while a single-kind query usually finishes. A kind that keeps failing is
+ * reported and skipped; if every kind fails the last error is thrown.
+ */
+export async function fetchOsmByKind(
+  s: OsmSearch,
+  opts: Parameters<typeof fetchOverpass>[1] & { onProgress?: (msg: string) => void } = {},
+): Promise<{ elements: unknown[]; failedKinds: string[] }> {
+  const kinds = (s.kinds?.length ? s.kinds : Object.keys(OSM_AMENITIES)).filter((k) => k in OSM_AMENITIES);
+  const seen = new Set<string>();
+  const elements: unknown[] = [];
+  const failedKinds: string[] = [];
+  let lastErr: Error | null = null;
+  for (const kind of kinds) {
+    try {
+      const json = (await fetchOverpass(buildOverpassQuery({ ...s, kinds: [kind] }), opts)) as { elements?: { type?: string; id?: number }[] };
+      let n = 0;
+      for (const el of json.elements ?? []) {
+        const key = `${el.type}/${el.id}`;
+        if (!seen.has(key)) { seen.add(key); elements.push(el); n++; }
+      }
+      opts.onProgress?.(`${kind}: ${n}`);
+    } catch (e) {
+      lastErr = e as Error;
+      failedKinds.push(kind);
+      opts.onProgress?.(`${kind}: lỗi (${lastErr.message.slice(0, 120)})`);
+    }
+  }
+  if (failedKinds.length === kinds.length && lastErr) throw lastErr;
+  return { elements, failedKinds };
+}
