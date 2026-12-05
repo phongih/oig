@@ -37,12 +37,12 @@ describe('OSM seed', () => {
       seen.push(`${u}|${init.body.get('data')}`);
       return u.includes('a.test') ? { status: 502, ok: false, text: async () => '' } : { status: 200, ok: true, text: async () => '{"elements":[]}' };
     }) as unknown as typeof fetch;
-    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).toEqual({ elements: [] });
+    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 1 })).toEqual({ elements: [] });
     expect(seen).toEqual(['https://a.test/x|Q', 'https://b.test/x|Q']);
   });
   it('treats network errors like overload, and reports every failure when all fail', async () => {
     const f = (async (u: string) => { if (u.includes('a.test')) throw new Error('fetch failed'); return { status: 504, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
-    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/a\.test: fetch failed; b\.test: HTTP 504/);
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 1 })).rejects.toThrow(/a\.test: fetch failed; b\.test: HTTP 504/);
   });
   it('reads Overpass XML error pages and JSON remarks as failures, and moves on', async () => {
     const xml = '<?xml version="1.0"?><html><body><p><strong>Error</strong>: runtime error: Query timed out in "query" at line 1 after 41 seconds.</p></body></html>';
@@ -51,13 +51,19 @@ describe('OSM seed', () => {
       if (u.includes('b.test')) return { status: 200, ok: true, text: async () => '{"elements":[],"remark":"runtime error: Query ran out of memory"}' };
       return { status: 200, ok: true, text: async () => '{"elements":[{"type":"node","id":1}]}' };
     }) as unknown as typeof fetch;
-    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x', 'https://c.test/x'], fetchImpl: f })).toEqual({ elements: [{ type: 'node', id: 1 }] });
-    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/a\.test: Error : runtime error: Query timed out.*b\.test: runtime error: Query ran out of memory/);
+    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x', 'https://c.test/x'], fetchImpl: f, rounds: 1 })).toEqual({ elements: [{ type: 'node', id: 1 }] });
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 1 })).rejects.toThrow(/a\.test: Error : runtime error: Query timed out.*b\.test: runtime error: Query ran out of memory/);
+  });
+  it('retries all endpoints in a later round when everything is busy at first', async () => {
+    let calls = 0;
+    const f = (async () => (++calls <= 2 ? { status: 502, ok: false, text: async () => '' } : { status: 200, ok: true, text: async () => '{"elements":[]}' })) as unknown as typeof fetch;
+    expect(await fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 3, backoffMs: 1 })).toEqual({ elements: [] });
+    expect(calls).toBe(3);
   });
   it('does not retry a real client error (bad query)', async () => {
     let n = 0;
     const f = (async () => { n++; return { status: 400, ok: false, text: async () => '' }; }) as unknown as typeof fetch;
-    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f })).rejects.toThrow(/HTTP 400/);
+    await expect(fetchOverpass('Q', { urls: ['https://a.test/x', 'https://b.test/x'], fetchImpl: f, rounds: 1 })).rejects.toThrow(/HTTP 400/);
     expect(n).toBe(1);
   });
 });

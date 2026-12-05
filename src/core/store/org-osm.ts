@@ -8,7 +8,7 @@ import type { OrganizationInput } from './organizations.js';
  */
 
 export const OSM_AMENITIES = { school: 'school', kindergarten: 'kindergarten', college: 'college', university: 'university', language_school: 'language_school' } as const;
-export const DEFAULT_OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+export const DEFAULT_OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 export const MAX_RADIUS_KM = 15;
 export const OSM_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)';
 
@@ -21,7 +21,7 @@ export function buildOverpassQuery(s: OsmSearch): string {
   if (!kinds.length) throw new Error(`kind phải thuộc: ${Object.keys(OSM_AMENITIES).join(', ')}`);
   const around = `around:${Math.round(s.radiusKm * 1000)},${s.lat},${s.lng}`;
   // Exact key=value per kind (indexed) instead of a regex over every amenity in the area.
-  return `[out:json][timeout:40];(${kinds.map((k) => `nwr["amenity"="${k}"]["name"](${around});`).join('')});out center tags;`;
+  return `[out:json][timeout:90];(${kinds.map((k) => `nwr["amenity"="${k}"]["name"](${around});`).join('')});out center tags;`;
 }
 
 interface OsmElement { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }
@@ -66,11 +66,15 @@ const RETRYABLE = new Set([429, 502, 503, 504]);
  * One request per endpoint, moving on to the next on overload or network errors.
  * OIG_OVERPASS_URL (comma-separated) overrides the public endpoints.
  */
-export async function fetchOverpass(query: string, opts: { urls?: string[]; fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {}): Promise<unknown> {
+export async function fetchOverpass(query: string, opts: { urls?: string[]; fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number; rounds?: number; backoffMs?: number } = {}): Promise<unknown> {
   const f = opts.fetchImpl ?? fetch;
   const env = process.env.OIG_OVERPASS_URL?.split(',').map((x) => x.trim()).filter(Boolean);
   const urls = opts.urls ?? (env?.length ? env : DEFAULT_OVERPASS_URLS);
   const failures: string[] = [];
+  const rounds = opts.rounds ?? 3;
+  for (let round = 0; round < rounds; round++) {
+  if (round > 0) await new Promise((r) => setTimeout(r, (opts.backoffMs ?? 8000) * 2 ** (round - 1)));
+  failures.length = 0;
   for (const url of urls) {
     let host = url;
     try { host = new URL(url).host; } catch { /* keep raw */ }
@@ -79,7 +83,7 @@ export async function fetchOverpass(query: string, opts: { urls?: string[]; fetc
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'OIG-org-seeder/1.0 (+https://oig.eduos.vn)', accept: 'application/json' },
         body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
       });
       if (RETRYABLE.has(res.status)) { failures.push(`${host}: HTTP ${res.status}`); continue; }
       if (!res.ok) throw new Error(`${host} trả về HTTP ${res.status}`);
@@ -97,6 +101,7 @@ export async function fetchOverpass(query: string, opts: { urls?: string[]; fetc
       if (/HTTP \d+$|quá lớn/.test(err.message) && !/fetch failed|timeout|aborted/i.test(err.message)) throw err;
       failures.push(`${host}: ${err.message}`);
     }
+  }
   }
   throw new Error(`Overpass đang quá tải hoặc không truy cập được (${failures.join('; ')}); thử lại sau ít phút`);
 }
